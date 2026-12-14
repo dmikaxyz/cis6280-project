@@ -16,6 +16,7 @@ from displacement import DisplacementPlanner  # noqa: E402
 from displacement_relocalize import DisplacementProgressRelocalizePlanner, DisplacementRelocalizePlanner  # noqa: E402
 from lookahead import LookaheadPlanner  # noqa: E402
 from coherence import F as _F  # noqa: E402
+from compute import I as _I, J as _J  # noqa: E402
 from hmm import G as _G  # noqa: E402
 from offset_goal import E as _E, ER as _ER  # noqa: E402
 from progress_relocalize import ProgressRelocalizePlanner  # noqa: E402
@@ -54,6 +55,10 @@ PRESETS = {
     "G":      (_G, dict(tau=0.25, alpha=0.5, temp=0.5, p_fwd=1 / 16, p_skip=0.005, p_back=0.01)),
     "H":      (DisplacementRelocalizePlanner, dict(tau=0.25, alpha=0.5, metric="l1", **R_)),
     "HE":     (_E, dict(tau=0.25, beta=0.5, metric="l1")),
+    # compute: I = DR with 48 candidates for 8 decisions at the start and on each new furthest subgoal, else 16;
+    # J = DR + warm start (previous plan, shifted, inpainted last block, as an extra candidate)
+    "I":      (_I, dict(tau=0.25, alpha=0.5, hi=48, k=8, **R_)),
+    "J":      (_J, dict(tau=0.25, alpha=0.5, **R_)),
 }
 
 

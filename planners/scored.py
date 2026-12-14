@@ -97,9 +97,8 @@ class ScoredPlanner(GoalPlanningAgent):
         if not self.queue:
             t_plan = time.time()
             pctx = [self.history[0]] * (self.policy.cfg.context - len(self.history)) + self.history
-            n = self.candidates
-            blocks = self.policy.sample(torch.stack(pctx)[None].expand(n, -1, -1), self.generate,
-                                        self.n_steps, self.lag, self.generator)
+            blocks = self._sample(torch.stack(pctx)[None], self.candidates)
+            n = len(blocks)  # subclasses may add candidates (J: warm start)
             best = 0
             if n > 1:
                 # Pair the C-1 earlier context frames with the blocks executed after them, then the candidates.
@@ -126,6 +125,10 @@ class ScoredPlanner(GoalPlanningAgent):
         block = self.queue.pop(0)
         self.executed.append(torch.from_numpy((block.reshape(-1) - self.a_mean) / self.a_std).to(self.device))
         return block
+
+    def _sample(self, z, n):
+        """z (1, C, latent) policy context -> (n', generate, A) candidate action blocks. Same call as the course."""
+        return self.policy.sample(z.expand(n, -1, -1), self.generate, self.n_steps, self.lag, self.generator)
 
     def _trace_decision(self, rec, pred, blocks, best):
         m = self.index
