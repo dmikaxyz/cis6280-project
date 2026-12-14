@@ -285,7 +285,7 @@ NVIDIA L4 VM with 12 workers. Course rows are the published numbers.
 \section{Experiment A: ablation of each planner change}\label{sec:ablation}
 
 \paragraph{Development protocol.} To iterate quickly, all development comparisons use a fixed subset: the first
-24 validation scenes (scene seeds 100000--100023), sample seed 0, which takes $\approx$9 minutes per configuration
+24 of the 300 validation scenes (evaluate.py with \texttt{--scenes 24}), sample seed 0, which takes $\approx$9 minutes per configuration
 to test on one L4 with 12 workers.
 Every configuration runs on the same scenes and seed, so we report the paired difference to the baseline with its
 standard error over scenes. With 24 episodes this SE is about $\pm0.2$ boxes, so only large effects are trusted;
