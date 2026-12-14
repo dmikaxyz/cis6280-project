@@ -26,9 +26,12 @@ from scored import ScoredPlanner  # noqa: E402
 
 class RelocalizePlanner(ScoredPlanner):
     def __init__(self, policy_path, device="cuda", back=2, ahead=3, margin=0.7, patience=4, skip_reached=False,
-                 **kwargs):
+                 dwell=0, **kwargs):
         super().__init__(policy_path, device, **kwargs)
         self.back, self.ahead, self.margin, self.patience = back, ahead, margin, patience
+        # dwell: after any subgoal change (tau switch or R jump) keep the index fixed for this many decisions.
+        # The demo needed 16 decisions per subgoal; a change right after another one is most likely a false switch.
+        self.dwell = dwell
         # skip_reached: never jump back to an earlier subgoal the latent is still within tau of. The forward rule
         # would re-advance past it on the next step, so such a jump only makes the index flicker.
         self.skip_reached = skip_reached
@@ -36,9 +39,19 @@ class RelocalizePlanner(ScoredPlanner):
     def reset(self, goal_frames=None, init_frame=None, seed=None):
         super().reset(goal_frames, init_frame, seed)
         self.candidate_goal, self.streak, self.jumps = None, 0, []
+        self.since_change = 10 ** 9  # no dwell at the start of the episode
 
     @torch.no_grad()
     def goal_index(self, z):
+        if self.since_change < self.dwell:  # recently changed: hold the subgoal
+            self.since_change += 1
+            return self.index
+        before = self.index
+        self._track(z)
+        self.since_change = 0 if self.index != before else self.since_change + 1
+        return self.index
+
+    def _track(self, z):
         super().goal_index(z)  # baseline forward rule first
         m = len(self.goals)
         lo, hi = max(0, self.index - self.back), min(m - 1, self.index + self.ahead)

@@ -28,11 +28,17 @@ def demo_stages(goals, scene):
 
 
 def replay(z, g, gap, tau=0.25, norm="gap", back=2, ahead=3, margin=0.7, patience=4, reloc=True,
-           skip_reached=False):
+           skip_reached=False, dwell=0):
     """Index sequence of baseline forward rule (+ optional R) on real latents z (T, D)."""
     m_total, index, cand, streak, out, jumps = len(g), 0, None, 0, [], []
     scale = gap if norm == "gap" else np.full_like(gap, np.median(gap))
+    since = 10 ** 9
     for t, zt in enumerate(z):
+        if since < dwell:
+            since += 1
+            out.append(index)
+            continue
+        before = index
         d_raw = ((zt - g) ** 2).sum(-1)
         while index < m_total - 1 and d_raw[index] < tau * gap[index]:
             index += 1
@@ -51,6 +57,7 @@ def replay(z, g, gap, tau=0.25, norm="gap", back=2, ahead=3, margin=0.7, patienc
                     index, cand, streak = best, None, 0
             else:
                 cand, streak = None, 0
+        since = 0 if index != before else since + 1
         out.append(index)
     return np.array(out), jumps
 
@@ -62,6 +69,9 @@ VARIANTS = {
     "R raw dist  -2..+3":       dict(norm="raw", back=2, ahead=3),
     "R raw dist  -1..+1":       dict(norm="raw", back=1, ahead=1),
     "R gap-norm  -1..+1 skip":  dict(norm="gap", back=1, ahead=1, skip_reached=True),
+    "baseline + dwell 8":       dict(reloc=False, dwell=8),
+    "R -2..+3 + dwell 8":       dict(norm="gap", back=2, ahead=3, dwell=8),
+    "R -1..+1 skip + dwell 8":  dict(norm="gap", back=1, ahead=1, skip_reached=True, dwell=8),
 }
 
 
