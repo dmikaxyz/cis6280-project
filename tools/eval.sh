@@ -47,6 +47,12 @@ case $mode in
   *) echo "mode must be dev or official" >&2; exit 2 ;;
 esac
 
+# Permanent per-run log (never overwritten): everything below is also appended to results/logs/runs/.
+mkdir -p results/logs/runs
+log="results/logs/runs/$(date +%Y%m%d-%H%M%S)_${mode}_$(IFS=_; echo "$*")${START:+_from$START}.log"
+exec > >(tee -a "$log") 2>&1
+echo "# $(date -Is) eval.sh $mode $* START=${START:-100000} SCENES=$scenes SEEDS=$seeds WORKERS=${WORKERS:-12} commit=$(git rev-parse --short HEAD 2>/dev/null || echo ?)"
+
 python -m assignment.training.planning.evaluate \
   checkpoints/policy/df-smwm-c1-sigma04/policy.pt \
   --world-model checkpoints/jepa/smwm-c3/model.pt \
