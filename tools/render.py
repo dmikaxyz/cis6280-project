@@ -82,7 +82,14 @@ def traced_episode(job):
     agent = next((m.LAST_AGENT for m in mods if m.LAST_AGENT is not None), None)
     video = Path(job[7])
     if agent is not None and getattr(agent, "trace", None):
-        arrays = {k: np.stack(v) if isinstance(v, list) else v for k, v in agent.trace_arrays.items() if len(v)}
+        def stack(v):  # candidate counts can vary per decision (I, J): pad to the largest with NaN
+            if not isinstance(v, list):
+                return v
+            n = max(len(x) for x in v)
+            pad = lambda x: np.concatenate([x, np.full((n - len(x),) + x.shape[1:], np.nan, x.dtype)]) \
+                if x.ndim and len(x) < n else x
+            return np.stack([pad(x) for x in v])
+        arrays = {k: stack(v) for k, v in agent.trace_arrays.items() if len(v)}
         arrays.update({f"sim_{k}": np.asarray(v, dtype=np.int8) for k, v in truth.items()})  # per env step
         trace_json, trace_npz = video.with_suffix(".trace.json"), video.with_suffix(".trace.npz")
         keep_old(trace_json), keep_old(trace_npz)
