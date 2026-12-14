@@ -15,6 +15,8 @@ for pid in $(pgrep -f '^bash tools/eval.sh' || true); do
   mode=$(echo "$args" | awk '{print $3}')
   d=$(ls -dt results/$mode*/*_"$names" 2>/dev/null | head -1 || true)
   [ -n "$d" ] && active+=("$d" "results/logs/runs/$(basename "$d")_$mode.log")
+  out=$(readlink /proc/$pid/fd/1 2>/dev/null || true)   # a queued eval.sh writes into its queue log
+  [ -f "$out" ] && active+=("$(realpath --relative-to=. "$out")")
 done
 # queue logs of waiters that have not finished (their command is pending or running)
 for pid in $(pgrep -f 'while kill -0' || true); do
