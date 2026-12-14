@@ -10,6 +10,8 @@ video. Tracing only reads values the planner already computed; it does not chang
 
 Load in a worker with planner dict {"file": ".../scored.py", "cls": "ScoredPlanner", ...}.
 """
+import time
+
 import numpy as np
 import torch
 
@@ -34,7 +36,7 @@ class ScoredPlanner(GoalPlanningAgent):
         global LAST_AGENT
         super().reset(goal_frames, init_frame, seed)
         LAST_AGENT = self
-        self.trace, self.trace_arrays = [], dict(z=[], cand_end=[], chosen_pred=[])
+        self.trace, self.trace_arrays = [], dict(z=[], cand_pred=[], cand_act=[])
         if self.TRACE and self.goals is not None:
             self.trace_arrays["goals"] = self.goals.float().cpu().numpy()
             self.trace_arrays["init"] = self._encode(np.asarray(init_frame)[None]).float().cpu().numpy()
@@ -62,9 +64,12 @@ class ScoredPlanner(GoalPlanningAgent):
             rec = dict(t=len(self.executed), index_before=index_before, index=self.index,
                        relocalized=len(getattr(self, "jumps", [])) > jumps_before,
                        d_all=[round(float(v), 3) for v in d_all])
+            if hasattr(self, "streak"):  # R: subgoal it is considering and how many patience steps are met
+                rec.update(r_candidate=self.candidate_goal, r_streak=self.streak)
             self.trace_arrays["z"].append(z.float().cpu().numpy())
 
         if not self.queue:
+            t_plan = time.time()
             pctx = [self.history[0]] * (self.policy.cfg.context - len(self.history)) + self.history
             n = self.candidates
             blocks = self.policy.sample(torch.stack(pctx)[None].expand(n, -1, -1), self.generate,
@@ -77,7 +82,7 @@ class ScoredPlanner(GoalPlanningAgent):
                 with self._autocast():
                     pred = self.encoder.rollout(torch.stack(self.frames)[None].expand(n, -1, -1),
                                                 self.encoder.action_encoder(acts), self.generate)
-                self.last_reached = None
+                self.last_reached = self.last_parts = None
                 self.last_distance = self.score(pred.float())
                 best = int(self.last_distance.argmin())
                 if rec is not None:
@@ -86,6 +91,7 @@ class ScoredPlanner(GoalPlanningAgent):
             self.queue = list(raw.reshape(-1, STRIDE, RAW_ACTION_DIM))
             if rec is not None:
                 rec["action"] = [round(float(v), 3) for v in raw[0].reshape(-1)]
+                rec["plan_ms"] = round(1000 * (time.time() - t_plan), 1)
 
         if rec is not None:
             self.trace.append(rec)
@@ -109,5 +115,8 @@ class ScoredPlanner(GoalPlanningAgent):
         )
         if getattr(self, "last_reached", None) is not None:
             rec["reached"] = [int(v) for v in self.last_reached]
-        self.trace_arrays["cand_end"].append(end.cpu().numpy().astype(np.float16))
-        self.trace_arrays["chosen_pred"].append(pred[best].cpu().numpy().astype(np.float16))
+        for k, v in (getattr(self, "last_parts", None) or {}).items():  # score components set by score()
+            rec[k] = [round(float(x), 3) for x in v] if torch.is_tensor(v) and v.ndim else round(float(v), 3)
+        # Everything needed to re-score the same candidates offline with another rule:
+        self.trace_arrays["cand_pred"].append(pred.cpu().numpy().astype(np.float16))      # (N, H, D)
+        self.trace_arrays["cand_act"].append(blocks[:, 0].float().cpu().numpy().astype(np.float16))

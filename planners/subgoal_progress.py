@@ -68,6 +68,7 @@ class SubgoalProgressPlanner(ScoredPlanner):
     def score(self, pred):
         cost, self.last_reached, self.last_residual = progress_cost(
             pred, self.goals, self.gap, self.index, self.tau, self.hold)
+        self.last_parts = dict(residual=self.last_residual)  # for traces only
         return cost
 
 

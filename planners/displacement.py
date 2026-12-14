@@ -58,6 +58,10 @@ class DisplacementPlanner(ScoredPlanner):
         goal, gap = self.goals[m].float(), self.gap[m].float().clamp(min=1e-6)
         at_goal = (z_now - goal).square().sum() < self.tau * gap
         alpha = 1.0 if at_goal else self.alpha
+        end = pred[:, -1]
+        self.last_parts = dict(endpoint=(end - goal).square().sum(-1) / gap,        # for traces only
+                               disp=((end - z_now) - (goal - self.prev[m])).square().sum(-1) / gap,
+                               alpha=torch.tensor(alpha))
         return displacement_cost(pred, z_now, goal, self.prev[m], gap, alpha)
 
 

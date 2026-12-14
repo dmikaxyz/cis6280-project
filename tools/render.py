@@ -55,11 +55,32 @@ def traced_episode(job):
     mods = (pkg_scored, top_scored)
     for m in mods:
         m.ScoredPlanner.TRACE, m.LAST_AGENT = True, None
-    result = ev.run_episode(job)
+    # Simulator ground truth per env step, for offline analysis only: recorded here around env.step,
+    # never passed to the agent (the agent only ever receives camera frames).
+    from assignment.training.data.signals import row_hand_parts, row_lifted
+    from assignment.training.data.task import StackTaskEnv
+    truth = dict(placed=[], count=[], grasp=[], lifted=[], ground=[])
+    orig_step = StackTaskEnv.step
+
+    def step(env, action):
+        out = orig_step(env, action)
+        info, row = out[-1], env.env.history[-1]
+        truth["placed"].append(info["placed"]), truth["count"].append(info.get("count", 0))
+        truth["ground"].append(info["ground"])
+        truth["grasp"].append(bool((row_hand_parts(row)[0] >= 2).any()))
+        truth["lifted"].append(bool((row_lifted(row) & ~env.members).any()))
+        return out
+
+    StackTaskEnv.step = step
+    try:
+        result = ev.run_episode(job)
+    finally:
+        StackTaskEnv.step = orig_step
     agent = next((m.LAST_AGENT for m in mods if m.LAST_AGENT is not None), None)
     video = Path(job[7])
     if agent is not None and getattr(agent, "trace", None):
         arrays = {k: np.stack(v) if isinstance(v, list) else v for k, v in agent.trace_arrays.items() if len(v)}
+        arrays.update({f"sim_{k}": np.asarray(v, dtype=np.int8) for k, v in truth.items()})  # per env step
         trace_json, trace_npz = video.with_suffix(".trace.json"), video.with_suffix(".trace.npz")
         keep_old(trace_json), keep_old(trace_npz)
         trace_json.write_text(json.dumps(dict(config=job[3], result=result, tau=agent.tau,

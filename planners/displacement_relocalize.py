@@ -52,4 +52,6 @@ class DisplacementProgressRelocalizePlanner(RelocalizePlanner, DisplacementPlann
         scale = gap[j].clamp(min=1e-6)
         residual = ((alpha * endpoint + (1 - alpha) * disp) / scale).clamp(max=RESIDUAL_CAP)
         self.last_reached = reached
+        self.last_parts = dict(endpoint=endpoint / scale, disp=disp / scale, alpha=torch.tensor(alpha),
+                               target=j)  # for traces only
         return -REACH_WEIGHT * reached.float() + residual
