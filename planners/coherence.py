@@ -23,6 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from displacement import DisplacementPlanner  # noqa: E402
 from displacement_relocalize import DisplacementRelocalizePlanner  # noqa: E402
 from hmm import HMMTrackerMixin  # noqa: E402
+from scored import ScoredPlanner  # noqa: E402
 
 
 def coherence(cand, prev_plan, k):
@@ -58,6 +59,10 @@ class CoherenceMixin:
 
 class F(CoherenceMixin, DisplacementRelocalizePlanner):
     """DR + backward coherence."""
+
+
+class K(CoherenceMixin, ScoredPlanner):
+    """Coherence only: the baseline's endpoint score and tau rule + backward coherence (ablation of F without D, R)."""
 
 
 class GF(CoherenceMixin, HMMTrackerMixin, DisplacementPlanner):

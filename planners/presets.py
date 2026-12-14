@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from displacement import DisplacementPlanner  # noqa: E402
 from displacement_relocalize import DisplacementProgressRelocalizePlanner, DisplacementRelocalizePlanner  # noqa: E402
 from lookahead import LookaheadPlanner  # noqa: E402
-from coherence import F as _F, GF as _GF  # noqa: E402
+from coherence import F as _F, GF as _GF, K as _K  # noqa: E402
 from compute import I as _I, J as _J  # noqa: E402
 from hmm import G as _G  # noqa: E402
 from offset_goal import E as _E, ER as _ER  # noqa: E402
@@ -57,6 +57,8 @@ PRESETS = {
     "HE":     (_E, dict(tau=0.25, beta=0.5, metric="l1")),
     # compute: I = DR with 48 candidates for 8 decisions at the start and on each new furthest subgoal, else 16;
     # J = DR + warm start (previous plan, shifted, inpainted last block, as an extra candidate)
+    # K = coherence only (baseline score and tau rule + F's coherence term): ablation of F without D and R
+    "K":      (_K, dict(tau=0.25, coh=0.5, coh_k=4)),
     # GF = G + F's coherence term (HMM tracker instead of the tau rule and R)
     "GF":     (_GF, dict(tau=0.25, alpha=0.5, coh=0.5, coh_k=4, temp=0.5, p_fwd=1 / 16, p_skip=0.005, p_back=0.01)),
     "I":      (_I, dict(tau=0.25, alpha=0.5, hi=48, k=8, **R_)),
