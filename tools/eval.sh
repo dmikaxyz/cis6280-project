@@ -17,6 +17,11 @@ declare -A CFG=(
   [B]="{\"agent\":\"planners.lookahead:LookaheadPlanner\",$common,\"beta\":0.5}"
   [C]="{\"agent\":\"planners.subgoal_progress:SubgoalProgressPlanner\",$common,\"hold\":1}"
   [C2]="{\"agent\":\"planners.subgoal_progress:SubgoalProgressPlanner\",$common,\"hold\":2}"
+  # score vs compute: baseline scoring with N candidates
+  [n8]='{"candidates":8,"generate":16,"execute":1,"tau":0.25}'
+  [n32]='{"candidates":32,"generate":16,"execute":1,"tau":0.25}'
+  [n48]='{"candidates":48,"generate":16,"execute":1,"tau":0.25}'
+  [C32]='{"agent":"planners.subgoal_progress:SubgoalProgressPlanner","candidates":32,"generate":16,"execute":1,"tau":0.25,"hold":1}'
 )
 configs=()
 for name in "$@"; do configs+=("${CFG[$name]:?unknown planner $name}"); done
