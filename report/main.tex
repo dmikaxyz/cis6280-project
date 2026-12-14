@@ -183,10 +183,6 @@ $a^{(i)}_1,\dots,a^{(i)}_H$; $z$ is the current real latent; $m$ the active subg
 \item \textbf{R window.} DR11 restricts R to neighbours, $b=a=1$. CRb0 forbids backward jumps ($b=0$).
   \emph{Result:} DR11 1.38 (vs.\ 1.62), CRb0 1.08 (vs.\ CR's 1.50): CRb0's tracker races ahead (81\% of subgoals
   ``reached'') without stacking.
-\item \textbf{R with skip-reached and dwell} (implemented, evaluated offline only). Skip-reached never jumps back to
-  an earlier subgoal that is still within $\tau$: $d_j \leftarrow \infty$ if $j<m$ and $d_j<\tau$. Dwell freezes the
-  index for 8 decisions after any change. Offline they halve the number of jumps (\S\ref{sec:analysis}); the closed-loop
-  runs were dropped for time.
 \item \textbf{G, HMM tracker} (with D's score). States $s\in\{0,\dots,M\}$: $s=0$ is the initial frame, $s=j+1$
   means ``subgoal $j$ reached'', with state latents $\sigma_0=g_{-1}$, $\sigma_{j+1}=g_j$. Each decision the belief
   $b$ is forward-filtered~\citep{rabiner1989hmm}:
