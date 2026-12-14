@@ -26,6 +26,9 @@ declare -A CFG=(
   [DR8]='{"agent":"planners.presets:DR","candidates":8,"generate":16,"execute":1}'
   [DR32]='{"agent":"planners.presets:DR","candidates":32,"generate":16,"execute":1}'
   [DR48]='{"agent":"planners.presets:DR","candidates":48,"generate":16,"execute":1}'
+  [F8]='{"agent":"planners.presets:F","candidates":8,"generate":16,"execute":1}'
+  [F32]='{"agent":"planners.presets:F","candidates":32,"generate":16,"execute":1}'
+  [F48]='{"agent":"planners.presets:F","candidates":48,"generate":16,"execute":1}'
 )
 presets=" $(python -c 'import planners.presets as p; print(" ".join(p.PRESETS))') "
 configs=()
