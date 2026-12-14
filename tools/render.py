@@ -10,10 +10,12 @@ import multiprocessing as mp
 import os
 import re
 import subprocess
+import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from assignment.training.planning import evaluate as ev
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root, so workers can import planners.*
+from assignment.training.planning import evaluate as ev  # noqa: E402
 
 POLICY = "checkpoints/policy/df-smwm-c1-sigma04/policy.pt"
 WM = "checkpoints/jepa/smwm-c3/model.pt"
