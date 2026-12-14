@@ -33,6 +33,7 @@ class ScoredPlanner(GoalPlanningAgent):
     TRACE = False
 
     def __init__(self, policy_path, device="cuda", metric="l2", **kwargs):
+        self.metric = metric  # set before super().__init__: the course base class calls reset() from __init__
         super().__init__(policy_path, device, **kwargs)
         # metric: "l2" = the course's squared L2 everywhere; "l1" = squared L1 norm, (sum |a-b|)^2, used in place of
         # squared L2 for the subgoal gaps, the tau switch rule and (in subclasses) all scoring/tracking distances.
@@ -50,7 +51,7 @@ class ScoredPlanner(GoalPlanningAgent):
         global LAST_AGENT
         super().reset(goal_frames, init_frame, seed)
         LAST_AGENT = self
-        if self.metric != "l2" and self.goals is not None:  # gaps under the chosen metric
+        if getattr(self, "metric", "l2") != "l2" and self.goals is not None:  # gaps under the chosen metric
             prev = torch.cat([self._encode(np.asarray(init_frame)[None]), self.goals[:-1]])
             self.gap = self.sqdist(self.goals, prev)
         self.trace, self.trace_arrays = [], dict(z=[], cand_pred=[], cand_act=[])
