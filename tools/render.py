@@ -1,0 +1,66 @@
+"""Render videos of chosen scenes for one or more planner configs, using evaluate.py's own episode loop.
+Each video shows the two wrist cameras on top and the planner's current subgoal below.
+
+    python tools/render.py --scenes 100038 100164 --configs baseline C --out results/videos
+Config names are the ones in tools/eval.sh (read from there, so the two never disagree).
+"""
+import argparse
+import json
+import multiprocessing as mp
+import os
+import re
+import subprocess
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+from assignment.training.planning import evaluate as ev
+
+POLICY = "checkpoints/policy/df-smwm-c1-sigma04/policy.pt"
+WM = "checkpoints/jepa/smwm-c3/model.pt"
+GOALS = "dataset/goals/scripted-val300-every80/goals.npz"
+
+
+def eval_sh_configs():
+    """The [name]=json table of tools/eval.sh, with $common expanded."""
+    text = (Path(__file__).parent / "eval.sh").read_text()
+    common = re.search(r"common='(.*)'", text).group(1)
+    out = {}
+    for name, body in re.findall(r"\[(\w+)\]=(\S+)", text):
+        body = body.strip("'\"").replace("$common", common).replace('\\"', '"')
+        out[name] = json.loads(body)
+    return out
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--scenes", type=int, nargs="+", required=True)
+    p.add_argument("--configs", nargs="+", default=["baseline"])
+    p.add_argument("--sample-seed", type=int, default=0)
+    p.add_argument("--out", type=Path, default=Path("results/videos"))
+    p.add_argument("--workers", type=int, default=12)
+    args = p.parse_args()
+    os.environ["MUJOCO_GL"] = "egl"
+    table = eval_sh_configs()
+    task = dict(target_count=4, horizon=1795, terminate_on_ground=False)
+    jobs, names = [], []
+    for c in args.configs:
+        for s in args.scenes:
+            video = args.out / f"{s}_{c}.mp4"
+            jobs.append(("goal", POLICY, WM, table[c], s, task, 128, str(video), GOALS, args.sample_seed))
+            names.append(video)
+    ctx = mp.get_context("spawn")
+    with ProcessPoolExecutor(min(args.workers, len(jobs)), mp_context=ctx, initializer=ev.init_worker,
+                             initargs=(ctx.Value("i", 0), [0])) as pool:
+        for video, r in zip(names, pool.map(ev.run_episode, jobs)):
+            print(f"{video}  placed {r['max_placed']}  first placement step {r['first_placement_step']}  "
+                  f"subgoal {r.get('goal_index')}/{r.get('goals')}", flush=True)
+    # VS Code and Windows players need H.264 in yuv420p; re-encode in place if ffmpeg is available.
+    for v in names:
+        tmp = v.with_suffix(".tmp.mp4")
+        if subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(v), "-c:v", "libx264", "-pix_fmt",
+                           "yuv420p", "-vf", "scale=iw*3:ih*3:flags=neighbor", str(tmp)]).returncode == 0:
+            tmp.replace(v)
+
+
+if __name__ == "__main__":
+    main()
