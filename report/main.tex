@@ -1,0 +1,350 @@
+% CIS 6280 final project report, Planning track.
+% Overleaf: compiler pdfLaTeX, main document main.tex, bibliography references.bib (BibTeX, natbib).
+% Everything marked \todo{...} (red) is still open; \todo prints nothing once \todotrue is changed to \todofalse.
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\newif\iftodo \todotrue
+\newcommand{\todo}[1]{\iftodo{\color{red}[TODO: #1]}\fi}
+% placeholder box for figures that are not made yet (no image file needed)
+\newcommand{\figplaceholder}[1]{\fbox{\parbox[c][4.5cm][c]{0.9\linewidth}{\centering\color{gray}#1}}}
+\newcommand{\norm}[1]{\lVert #1 \rVert}
+\newcommand{\zh}{\hat z}
+
+\title{Keeping a Goal-Free Policy on Track:\\Test-Time Subgoal Tracking and Plan Commitment\\for World-Model Planning in Box Stacking}
+\author{\todo{author names} \\ CIS 6280, Planning track}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The course planner steers a goal-free diffusion policy toward a scripted demonstration: it samples 16 action
+sequences, imagines each with a frozen latent world model, and executes the one whose imagined end is closest to the
+active subgoal image. We find that it fails less from bad ranking than from \emph{losing its place}: the active
+subgoal stops matching the scene (a different box was picked, a box was dropped) and every candidate is then scored
+against an unreachable target. Changing only the test-time planner, we
+(i)~score how a candidate \emph{moves} relative to how the demonstration moved over the same horizon,
+(ii)~re-localize the active subgoal when another subgoal clearly explains the scene better, and
+(iii)~prefer candidates that continue the previously chosen plan (backward coherence).
+On our development subset the combination raises mean stacked boxes from 1.17 to 1.88 at about half the baseline's
+planning compute. \todo{replace with official 300-scene numbers once run.}
+\end{abstract}
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{Problem and hypothesis}\label{sec:problem}
+
+\paragraph{Task.} A simulated arm must stack four boxes in a goal zone within 1795 control steps. The frozen
+components are a latent world model (JEPA-style, predicting future latents of the camera images given action blocks), a
+diffusion-forcing policy that samples action blocks from the recent latents but \emph{never sees the goal}, and per
+scene a list of subgoal images rendered every 80 steps from a scripted reference run (\texttt{goals.npz}).
+The metric is the mean over episodes of the peak number of stacked boxes.
+
+\paragraph{Course baseline.} Every decision (one action block of 5 steps) the baseline planner
+(\texttt{GoalPlanningAgent}) samples $N{=}16$ candidates of $H{=}16$ blocks (80 steps, exactly one subgoal spacing),
+predicts their latents $\zh_1,\dots,\zh_H$ with the world model, executes the first block of
+$\arg\min_i \norm{\zh^{(i)}_H - g_m}^2$, and tracks the active subgoal $m$ with a forward-only rule:
+advance while $\norm{z - g_m}^2 < \tau \cdot \mathrm{gap}_m$, with $\mathrm{gap}_m = \norm{g_m - g_{m-1}}^2$,
+$g_{-1}$ the latent of the initial frame and $\tau=0.25$. Published references on the 300 validation scenes:
+1.27 mean boxes for the policy alone and 1.41 for the planner.
+
+\paragraph{Observations.} Watching episodes with per-decision traces (\S\ref{sec:analysis}) we saw three recurring
+failure modes:
+\begin{enumerate}[nosep]
+\item \textbf{Lost place.} The real episode diverges from the script (another box first, a drop, a slower grasp).
+      The forward-only tracker either never reaches $g_m$ (and hovers in front of it for the rest of the episode)
+      or advances on a false match (the latent is dominated by the hand, so ``hand above the right spot'' looks like
+      ``box placed'').
+\item \textbf{Constant offsets.} When the scene differs from the demonstration by something no action can undo,
+      $\norm{\zh_H-g_m}^2$ carries a large constant term that drowns the differences between candidates.
+\item \textbf{Dithering.} Each decision re-chooses among fresh samples; modes (box A vs.\ box B) score almost
+      alike, so the choice flips and the hand oscillates between them.
+\end{enumerate}
+
+\paragraph{Hypothesis.} Because the policy is goal-free, the planner's only lever is \emph{which} sample it executes.
+We hypothesize that the largest gains come not from more samples but from (a)~a score that is invariant to offsets
+the robot cannot remove, (b)~a subgoal tracker that can recover its place, and (c)~committing to a chosen mode.
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{Method}\label{sec:method}
+
+All changes are in the test-time planner (\texttt{planners/}); the world model, policy, \texttt{goals.npz},
+scenes, seeds, horizon, target count and metric are untouched. The only change to the course code is an optional
+\texttt{"agent": "module:Class"} key in \texttt{evaluate.py}'s \texttt{make\_agent}, which builds our planner class
+instead of \texttt{GoalPlanningAgent}; all other config keys are passed unchanged. Every planner keeps the baseline's
+sampling call (DFPolicy, 10 Euler steps, $N{=}16$, $H{=}16$, execute 1 block) unless stated.
+
+\paragraph{No privileged information.} The agent sees only what the baseline sees: the camera latents, the
+subgoal images and the policy/world model. It uses no simulator state, no scripted controller and no extra data.
+Simulator state is recorded \emph{outside} the agent by our analysis tool (\texttt{tools/render.py}) to label
+traces, and never reaches the planner.
+
+\subsection{D: displacement matching (score)}
+The horizon equals the subgoal spacing, so the demonstration tells us how its latent moved over one horizon,
+$\Delta_m = g_m - g_{m-1}$. D scores a candidate both by where it ends and by how it moves:
+\begin{equation}
+c_D^{(i)} = \frac{\alpha\,\norm{\zh^{(i)}_H - g_m}^2 + (1-\alpha)\,\norm{(\zh^{(i)}_H - z) - \Delta_m}^2}{\mathrm{gap}_m},
+\qquad \alpha = 0.5 .
+\end{equation}
+A constant offset between scene and demonstration cancels in the second term (``lift the box the way the demo lifted
+its box'' scores well even for a different box). Equivalently, $c_D$ is the distance to the target
+$g_m + (1-\alpha)(z - g_{m-1})$, i.e.\ the subgoal shifted by part of the current offset.
+
+\subsection{R: subgoal re-localization (tracking)}
+After the baseline's forward rule, R compares the normalized distances
+$d_j = \norm{z-g_j}^2/\mathrm{gap}_j$ for $j \in [m-2,\, m+3]$. If some $j\neq m$ satisfies
+$d_j < 0.7\, d_m$ for 4 consecutive decisions, the active subgoal jumps to $j$. Forward jumps skip steps the scene
+has already passed; backward jumps redo a step after a drop. Cost: a few vector distances per decision.
+
+\subsection{F: backward coherence (commitment)}
+Following bidirectional decoding~\citep{liu2025bid}, F keeps the action blocks $a^{\text{prev}}_{1:H}$ of the
+candidate executed at the previous decision and measures how well each new candidate continues it:
+\begin{equation}
+\kappa^{(i)} = \frac{1}{kA}\sum_{t=1}^{k} \norm{a^{(i)}_t - a^{\text{prev}}_{t+1}}^2, \qquad k=4,
+\end{equation}
+over normalized actions of dimension $A$. Both terms are made scale-free by their median over candidates:
+\begin{equation}
+c_F^{(i)} = \frac{c_{DR}^{(i)}}{\operatorname{median}_j c_{DR}^{(j)}} + \lambda\,\frac{\kappa^{(i)}}{\operatorname{median}_j \kappa^{(j)}},
+\qquad \lambda = 0.5 .
+\end{equation}
+The term is skipped on the first decision and right after the active subgoal changed (the old plan aimed at another
+subgoal). It reuses the already sampled actions, so its compute is negligible.
+
+\subsection{Further variants}
+\begin{itemize}[nosep]
+\item \textbf{C / C2} (subgoal progress): count subgoals reached in order inside each imagined trajectory (with
+      \texttt{hold} = 1 or 2 consecutive blocks), rank lexicographically by that count, then by the normalized distance
+      of the end to the next unreached subgoal.
+\item \textbf{E} (offset-corrected goal): with $a = z - g_{m-1}$ and progress
+      $s=\mathrm{clamp}(\langle a,\Delta_m\rangle/\norm{\Delta_m}^2,0,1)$, the off-path part is $e = a - s\Delta_m$
+      and the target is $g_m + \beta e$ ($\beta=0.5$). Unlike D it does not assume the segment has just started.
+\item \textbf{G} (HMM tracker): a hidden Markov model over the states \{initial frame, $g_0,\dots,g_{M-1}$\}
+      (``last reached''), forward-filtered every decision~\citep{rabiner1989hmm}, inspired by ordered alignment to a
+      demonstration~\citep{kedia2025orca}. Emission $\exp(-d_s/T)$ with $T=0.5$; transitions stay / $+1$ ($1/16$,
+      the demo's pace) / $+2$ ($0.005$) / $-1$ ($0.01$). The target is the argmax state's next subgoal.
+      Used with D's score instead of the $\tau$ rule and R.
+\item \textbf{H / HE} (L1 metric): squared L1 instead of squared L2 in every distance (gaps, $\tau$ rule, R,
+      scores), as V-JEPA~2-AC plans with an L1 energy~\citep{assran2025vjepa2}.
+\item \textbf{I} (adaptive compute): 48 candidates for 8 decisions at the start and whenever a new furthest
+      subgoal is reached (where the next box is chosen), 16 otherwise.
+\item \textbf{J} (warm start, as in TD-MPC~\citep{hansen2022tdmpc,hansen2024tdmpc2}): the previous plan shifted by
+      one block competes as a 17th candidate. Its missing last block is generated by the policy itself by
+      inpainting: the diffusion-forcing policy~\citep{chen2024diffusionforcing} takes a noise level per action token,
+      so the 15 known blocks are held at $t=0$ while the last is denoised from $t=1$.
+\end{itemize}
+
+\paragraph{Configurations.} Every evaluated configuration is a named preset in \texttt{planners/presets.py}
+(Table~\ref{tab:presets}); \texttt{tools/eval.sh} turns a name into the \texttt{evaluate.py} command and stores
+\texttt{params.json} (all parameters and the git commit) next to the reports.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lll}
+\toprule
+Preset & Components & Parameters \\
+\midrule
+BASE / baseline & course planner & $\tau=0.25$ \\
+D   & D score, forward tracker & $\alpha=0.5$ \\
+R   & baseline score, R tracker & back 2, ahead 3, margin 0.7, patience 4 \\
+DR  & D + R & as above \\
+F   & D + R + coherence & $\lambda=0.5$, $k=4$ \\
+G   & D + HMM tracker & $T=0.5$, $p_{+1}=1/16$, $p_{+2}=0.005$, $p_{-1}=0.01$ \\
+\todo{final} & \todo{} & \todo{} \\
+\bottomrule
+\end{tabular}
+\caption{Main presets. All use $N=16$, $H=16$, execute 1, $\tau=0.25$ unless stated.}
+\label{tab:presets}
+\end{table}
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{Official results}\label{sec:official}
+
+All 300 validation scenes, sample seeds 0, 2 and 3, the Stage~5 command with our agent key:
+\begin{small}
+\begin{verbatim}
+bash tools/eval.sh official <PRESET>
+# = python -m assignment.training.planning.evaluate \
+#     checkpoints/policy/df-smwm-c1-sigma04/policy.pt \
+#     --world-model checkpoints/jepa/smwm-c3/model.pt \
+#     --kind goal --goals dataset/goals/scripted-val300-every80/goals.npz \
+#     --scenes 300 --target-count 4 --horizon 1795 --sample-seeds 0 2 3 --workers 12 \
+#     --configs '{"agent":"planners.presets:<PRESET>","candidates":16,"generate":16,"execute":1}'
+\end{verbatim}
+\end{small}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lccccccc}
+\toprule
+Planner & $\geq1$ & $\geq2$ & $\geq3$ & 4 & Mean boxes & agent\_s & compute ratio \\
+\midrule
+Policy only (course, reported) & 81.4\% & 35.7\% & 8.6\% & 1.1\% & 1.27 & -- & -- \\
+Planner (course, reported)     & 85.2\% & 41.4\% & 11.8\% & 2.4\% & 1.41 & \todo{} & 1.00 \\
+Baseline (our run)             & \todo{} & & & & \todo{} & \todo{} & 1.00 \\
+\textbf{Ours (\todo{preset})}  & \todo{} & & & & \todo{} & \todo{} & \todo{} \\
+\bottomrule
+\end{tabular}
+\caption{Official results on the 300 validation scenes, seeds 0, 2, 3 (mean over the three seeds).
+Compute ratio = our mean \texttt{agent\_s} per episode / the baseline planner's, both measured on the same
+NVIDIA L4 VM with 12 workers. \todo{per-seed numbers and confidence interval.}}
+\label{tab:official}
+\end{table}
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{Experiment A: ablation of each planner change}\label{sec:ablation}
+
+\paragraph{Protocol (disclosed).} To iterate quickly, all development comparisons use a fixed subset: the first
+24 validation scenes (scene seeds 100000--100023), sample seed 0, $\approx$9 minutes per configuration on one L4.
+Every configuration runs on the same scenes and seed, so we report the paired difference to the baseline with its
+standard error over scenes. With 24 episodes this SE is about $\pm0.2$ boxes, so only large effects are trusted;
+the most promising configurations are then re-validated on more scenes and all three seeds
+(\todo{Table~\ref{tab:confirm}}) before being reported as official results. The held-out scenes used for grading
+were never used.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{llcccc}
+\toprule
+Preset & Change vs.\ baseline & Mean boxes & $\Delta$ (paired SE) & Subgoals & Compute \\
+\midrule
+baseline & --                                   & 1.17 & --              & 34\% & 1.00 \\
+\multicolumn{6}{l}{\emph{score only}} \\
+C    & subgoal progress (hold 1)                & 1.13 &                 & 29\% & \\
+C2   & subgoal progress (hold 2)                & 1.33 &                 &      & \\
+D    & displacement                             & 1.33 & $+0.17\pm0.19$  & 31\% & \\
+D15  & displacement, $\tau=0.15$                & 1.29 &                 & 26\% & \\
+E    & offset-corrected goal                    & 1.33 & $+0.17\pm0.21$  & 37\% & 0.51 \\
+\multicolumn{6}{l}{\emph{tracking only}} \\
+R    & re-localization                          & 1.21 &                 & 52\% & \\
+\multicolumn{6}{l}{\emph{score + tracking}} \\
+CR   & C2 + R                                   & 1.50 & $+0.33\pm0.23$  &      & \\
+CRb0 & C2 + R, forward jumps only               & 1.08 &                 & 81\% & \\
+DR   & D + R                                    & 1.62 & $+0.46\pm0.22$  & 54\% & 0.49 \\
+DR15 & D + R, $\tau=0.15$                       & 1.29 & $+0.12\pm0.20$  & 47\% & 0.50 \\
+DR11 & D + R, window $\pm1$                     & 1.38 & $+0.21\pm0.23$  & 32\% & 0.50 \\
+DCR  & D + C2 + R                               & 1.04 &                 &      & \\
+ER   & E + R                                    & 1.04 & $-0.12\pm0.19$  & 53\% & 0.50 \\
+G    & D + HMM tracker                          & 1.62 & $+0.46\pm0.26$  & 61\% & 0.50 \\
+H    & DR with L1 metric                        & 1.33 & $+0.17\pm0.24$  & 44\% & 0.50 \\
+HE   & E with L1 metric                         & \todo{} & & & \\
+\multicolumn{6}{l}{\emph{commitment and compute}} \\
+\textbf{F} & \textbf{DR + coherence}            & \textbf{1.88} & $\mathbf{+0.71\pm0.22}$ & 58\% & 0.50 \\
+I    & DR, adaptive 16/48 candidates            & \todo{} & & & \\
+J    & DR + warm start                          & \todo{} & & & \\
+\bottomrule
+\end{tabular}
+\caption{Development ablation: 24 validation scenes, sample seed 0. $\Delta$ is the paired difference to the
+baseline on the same episodes. ``Subgoals'' is a diagnostic: the fraction of subgoals the agent's own tracker had
+passed by the end of the episode (not a success measure: CRb0 races ahead without stacking).
+Compute is mean \texttt{agent\_s} relative to the baseline \todo{baseline re-measured with 12 workers; current
+ratios use a baseline run with 28 workers}. Blank cells: \todo{fill from results/dev}.}
+\label{tab:ablation}
+\end{table}
+
+\paragraph{Findings.}
+\begin{itemize}[nosep]
+\item Score and tracking changes are complementary: D alone ($+0.17$) and R alone ($+0.04$) help little,
+      D + R gives $+0.46$. With the forward-only tracker, D keeps steering toward a stale subgoal; with R but the
+      baseline score, a re-localized subgoal still carries the constant offset.
+\item Commitment adds most on top: F ($+0.71$) succeeds on at least one box in every episode and stacks all four
+      in 12\% of them, at the same compute as DR.
+\item Things that did not help: restricting R to neighbouring subgoals (DR11), a tighter $\tau$ (D15, DR15), the
+      L1 metric (H), and the geometrically cleaner offset target (E/ER; see \S\ref{sec:analysis}).
+\end{itemize}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Preset & Scenes $\times$ seeds & Mean boxes & $\Delta$ vs.\ baseline \\
+\midrule
+\todo{confirmation runs of the best presets on more scenes and seeds 0, 2, 3} & & & \\
+\bottomrule
+\end{tabular}
+\caption{Confirmation of the most promising development configurations.}
+\label{tab:confirm}
+\end{table}
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{Experiment B: score vs.\ compute}\label{sec:compute}
+
+We vary the number of candidates $N \in \{8, 16, 32, 48\}$ for the baseline scoring and for our planner, and add
+the adaptive schedule I, and plot mean boxes against mean \texttt{agent\_s} per episode
+(Fig.~\ref{fig:compute}). The 3$\times$ compute cap is marked.
+
+\begin{figure}[h]
+\centering
+\figplaceholder{score vs.\ compute: mean boxes vs.\ agent\_s, baseline $N\in\{8,16,32,48\}$, ours
+$N\in\{8,16,32,48\}$, I; vertical line at $3\times$ baseline}
+\caption{Score vs.\ compute. \todo{make figure from results/dev and results/official.}}
+\label{fig:compute}
+\end{figure}
+
+\todo{Results: DR32 and DR48 are running; n8/n32/n48 for the baseline score.}
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{Analysis: failure cases and what did not work}\label{sec:analysis}
+
+\paragraph{Tools.} \texttt{tools/render.py} replays an episode with videos and a per-decision trace (active subgoal,
+distances to all subgoals, every candidate's imagined latents, actions and scores) and, separately, the simulator's
+box state as ground truth for analysis. \texttt{tools/analyze\_tracking.py} replays any tracker offline on the
+recorded latents and compares it with the demonstration's stage (from the steps at which the script placed each box).
+
+\paragraph{Tracking errors.} On 8 traced episodes the forward-only tracker is on the correct demo stage 93\% of the
+time, R with window $[-2,+3]$ only 62\% (ahead of reality 36\% of the time, 26 jumps per episode, mostly a flicker
+loop between the $\tau$ rule and backward jumps). Yet DR scores far better than D. Larger forward jumps get the
+agent unstuck, and getting unstuck matters more than being exactly on stage; the window $\pm1$ (DR11) is more
+accurate offline (82\%) but worse in boxes.
+
+\paragraph{Why E was worse than D.} D's target $g_m + (1-\alpha)(z-g_{m-1})$ overshoots near the end of a segment.
+E removes that overshoot, but in combination with R it performs worst (1.04). Our reading: D's overshoot acts as
+forward pressure into the next motion after a re-localization, while E stops at the shifted goal and waits.
+\todo{check against traces.}
+
+\paragraph{Remaining failure modes.} \todo{from videos of F: grasp failures the planner cannot see, aliasing between
+same-coloured boxes, false ``placed'' switches when the hand hovers over the stack.}
+
+\begin{figure}[h]
+\centering
+\figplaceholder{example trace: active subgoal vs.\ demo stage vs.\ simulator box count over one episode, baseline vs.\ F}
+\caption{\todo{failure-case figure.}}
+\label{fig:trace}
+\end{figure}
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{Related work}
+Ranking samples of a generative policy with a learned model is the ``sample-then-verify'' pattern of
+policy steering~\citep{nakamoto2024vgps,qi2025gpc}; latent world models are used for goal-image planning with
+MPC in DINO-WM~\citep{zhou2024dinowm} and V-JEPA~2-AC~\citep{assran2025vjepa2}. Our coherence term follows
+bidirectional decoding~\citep{liu2025bid}; the warm start follows TD-MPC~\citep{hansen2022tdmpc,hansen2024tdmpc2};
+action chunking and temporal ensembling are from ACT~\citep{zhao2023act}.
+
+% ---------------------------------------------------------------------------------------------------------------
+\section*{Code, reproducibility and AI use}
+
+\paragraph{Code.} \url{https://github.com/dmikaxyz/cis6280-project}, frozen at commit \todo{hash}. Every number
+comes from \texttt{bash tools/eval.sh <dev|official> <PRESETS>}; each run folder holds the \texttt{evaluate.py}
+JSON reports, \texttt{params.json} and the run log. Tables are produced by \texttt{python tools/summarize.py}.
+
+\paragraph{AI-use statement.} \todo{edit to match what you did.} We used Claude Code (Anthropic) as a coding
+assistant for implementing planner variants and analysis tools, running and monitoring experiments on the VM,
+searching the literature, and drafting parts of this report. Design decisions, the choice of experiments and the
+interpretation of results were made by the authors, and all reported numbers come from the official
+\texttt{evaluate.py} reports in the repository.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
