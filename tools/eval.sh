@@ -3,6 +3,7 @@
 #   bash tools/eval.sh dev  baseline C            # first 24 val scenes, sample seed 0 -> results/dev/
 #   bash tools/eval.sh official C                 # 300 scenes, sample seeds 0 2 3   -> results/official/
 #   SEEDS="2" bash tools/eval.sh official C       # one sample seed only (each writes its own report)
+#   START=100222 bash tools/eval.sh dev baseline  # the next 24 val scenes (dev scenes 25-48) -> results/dev-from100222/
 # Planner names map to --configs JSON below. WORKERS defaults to 12: on the 32-CPU L4 VM the GPU is the bottleneck and 12/16/24 workers all give ~80 steps/s (tools/bench_workers.py).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -29,7 +30,7 @@ configs=()
 for name in "$@"; do configs+=("${CFG[$name]:?unknown planner $name}"); done
 
 case $mode in
-  dev)      scenes=${SCENES:-24};  seeds=${SEEDS:-0};     out=results/dev ;;
+  dev)      scenes=${SCENES:-24};  seeds=${SEEDS:-0};     out=results/dev${START:+-from$START} ;;
   official) scenes=300;            seeds=${SEEDS:-0 2 3}; out=results/official ;;
   *) echo "mode must be dev or official" >&2; exit 2 ;;
 esac
@@ -37,7 +38,7 @@ esac
 python -m assignment.training.planning.evaluate \
   checkpoints/policy/df-smwm-c1-sigma04/policy.pt \
   --world-model checkpoints/jepa/smwm-c3/model.pt \
-  --kind goal --goals dataset/goals/scripted-val300-every80/goals.npz \
+  --kind goal --goals dataset/goals/scripted-val300-every80/goals.npz --start-seed "${START:-100000}" \
   --scenes "$scenes" --target-count 4 --horizon 1795 --sample-seeds $seeds \
   --workers "${WORKERS:-12}" --out-dir "$out" \
   --configs "${configs[@]}"
