@@ -60,7 +60,7 @@ class ScoredPlanner(GoalPlanningAgent):
             self.trace_arrays["gap"] = self.gap.float().cpu().numpy()
 
     def goal_index(self, z):
-        if self.metric == "l2":
+        if getattr(self, "metric", "l2") == "l2":
             return super().goal_index(z)  # the course rule, unchanged
         while self.index < len(self.goals) - 1 and \
                 self.sqdist(z, self.goals[self.index]) < self.tau * self.gap[self.index]:
