@@ -20,7 +20,9 @@ import sys
 import torch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from displacement import DisplacementPlanner  # noqa: E402
 from displacement_relocalize import DisplacementRelocalizePlanner  # noqa: E402
+from hmm import HMMTrackerMixin  # noqa: E402
 
 
 def coherence(cand, prev_plan, k):
@@ -56,6 +58,11 @@ class CoherenceMixin:
 
 class F(CoherenceMixin, DisplacementRelocalizePlanner):
     """DR + backward coherence."""
+
+
+class GF(CoherenceMixin, HMMTrackerMixin, DisplacementPlanner):
+    """G (D score + HMM tracker) + backward coherence: F with the HMM tracker instead of the tau rule and R.
+    The coherence term is skipped whenever the HMM changed the active subgoal since the last decision."""
 
 
 def _selftest():
