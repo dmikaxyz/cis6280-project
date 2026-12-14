@@ -192,9 +192,11 @@ $a^{(i)}_1,\dots,a^{(i)}_H$; $z$ is the current real latent; $m$ the active subg
 \item \textbf{E, offset-corrected goal.} D's target assumes the segment has just started. E estimates how far along
   the demo segment the scene is and shifts the goal only by the off-path part of the offset:
   \begin{equation}
-  u = z-g_{m-1},\quad s = \mathrm{clip}\Big(\frac{\langle u,\Delta_m\rangle}{\norm{\Delta_m}^2},0,1\Big),\quad
-  e = u - s\Delta_m,\qquad
-  c_E^{(i)} = \frac{\norm{\zh^{(i)}_H-(g_m+\beta e)}^2}{\mathrm{gap}_m},\ \beta=0.5 .
+  \begin{gathered}
+  u = z-g_{m-1},\qquad s = \mathrm{clip}\Big(\frac{\langle u,\Delta_m\rangle}{\norm{\Delta_m}^2},0,1\Big),\qquad
+  e = u - s\Delta_m,\\
+  c_E^{(i)} = \frac{\norm{\zh^{(i)}_H-(g_m+\beta e)}^2}{\mathrm{gap}_m},\qquad \beta=0.5 .
+  \end{gathered}
   \end{equation}
   \emph{Result:} E 1.33 (same as D), ER (E + R) 1.04 (worse than DR's 1.62); see \S\ref{sec:analysis}.
 \end{itemize}
@@ -262,7 +264,7 @@ G   & D + HMM tracker & $T=0.5$, $p_{+1}=1/16$, $p_{+2}=0.005$, $p_{-1}=0.01$ \\
 \section{Official results}\label{sec:official}
 
 All 300 validation scenes, sample seeds 0, 2 and 3, the Stage~5 command with our agent key:
-\par\noindent\begin{minipage}{\linewidth}  % keeps the command on one page
+\par\medskip\noindent\begin{minipage}{\linewidth}  % keeps the command on one page
 \begin{footnotesize}
 \begin{verbatim}
 bash tools/eval.sh official <PRESET>
@@ -301,12 +303,12 @@ NVIDIA L4 VM with 12 workers. Course rows are the published numbers.
 \section{Experiment A: ablation of each planner change}\label{sec:ablation}
 
 \paragraph{Development protocol.} To iterate quickly, all development comparisons use a fixed subset: the first
-24 of the 300 validation scenes (evaluate.py with \texttt{--scenes 24}), sample seed 0, which takes $\approx$9 minutes per configuration
+24 of the 300 validation scenes (\texttt{evaluate.py} with \texttt{-{}-scenes 24}), sample seed 0, which takes $\approx$9 minutes per configuration
 to test on one L4 with 12 workers.
 Every configuration runs on the same scenes and seed, so we report the paired difference to the baseline with its
 standard error over scenes. With 24 episodes this SE is about $\pm0.2$ boxes, so only large effects are trusted;
 the most promising configurations are then re-validated on more scenes and all three seeds
-(\todo{Table~\ref{tab:confirm}}) before being reported as official results.
+(Table~\ref{tab:confirm}) before being reported as official results.
 
 \paragraph{Run-to-run variance.} The same configuration on the same scenes and sample seed does not reproduce
 exactly: parallel simulation and GPU arithmetic are not bit-for-bit deterministic, and over 1795 steps small
