@@ -16,6 +16,7 @@
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
 
+\setlength{\emergencystretch}{2em}  % fewer overfull lines from long \texttt words
 \newif\iftodo \todotrue
 \newcommand{\todo}[1]{\iftodo{\color{red}[TODO: #1]}\fi}
 % placeholder box for figures that are not made yet (no image file needed)
@@ -247,7 +248,7 @@ G   & D + HMM tracker & $T=0.5$, $p_{+1}=1/16$, $p_{+2}=0.005$, $p_{-1}=0.01$ \\
 \section{Official results}\label{sec:official}
 
 All 300 validation scenes, sample seeds 0, 2 and 3, the Stage~5 command with our agent key:
-\begin{small}
+\begin{footnotesize}
 \begin{verbatim}
 bash tools/eval.sh official <PRESET>
 # = python -m assignment.training.planning.evaluate \
@@ -255,25 +256,28 @@ bash tools/eval.sh official <PRESET>
 #     --world-model checkpoints/jepa/smwm-c3/model.pt \
 #     --kind goal --goals dataset/goals/scripted-val300-every80/goals.npz \
 #     --scenes 300 --target-count 4 --horizon 1795 --sample-seeds 0 2 3 --workers 12 \
-#     --configs '{"agent":"planners.presets:<PRESET>","candidates":16,"generate":16,"execute":1}'
+#     --configs '{"agent":"planners.presets:<PRESET>",
+#                 "candidates":16,"generate":16,"execute":1}'
 \end{verbatim}
-\end{small}
+\end{footnotesize}
 
 \begin{table}[h]
 \centering\small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lccccccc}
 \toprule
-Planner & $\geq1$ & $\geq2$ & $\geq3$ & 4 & Mean boxes & agent\_s & compute ratio \\
+Planner & $\geq1$ & $\geq2$ & $\geq3$ & 4 & Mean boxes & agent\_s & Ratio \\
 \midrule
-Policy only (course, reported) & 81.4\% & 35.7\% & 8.6\% & 1.1\% & 1.27 & -- & -- \\
-Planner (course, reported)     & 85.2\% & 41.4\% & 11.8\% & 2.4\% & 1.41 & \todo{} & 1.00 \\
-Baseline (our run)             & \todo{} & & & & \todo{} & \todo{} & 1.00 \\
-\textbf{Ours (\todo{preset})}  & \todo{} & & & & \todo{} & \todo{} & \todo{} \\
+Policy only (course)  & 81.4\% & 35.7\% & 8.6\% & 1.1\% & 1.27 & -- & -- \\
+Planner (course)      & 85.2\% & 41.4\% & 11.8\% & 2.4\% & 1.41 & & 1.00 \\
+Baseline (our run)    & & & & & & & 1.00 \\
+\textbf{Ours}         & & & & & & & \\
 \bottomrule
 \end{tabular}
 \caption{Official results on the 300 validation scenes, seeds 0, 2, 3 (mean over the three seeds).
 Compute ratio = our mean \texttt{agent\_s} per episode / the baseline planner's, both measured on the same
-NVIDIA L4 VM with 12 workers. \todo{per-seed numbers and confidence interval.}}
+NVIDIA L4 VM with 12 workers. Course rows are the published numbers.
+\todo{fill our rows and agent\_s; name the final preset; per-seed numbers and confidence interval.}}
 \label{tab:official}
 \end{table}
 
@@ -347,10 +351,11 @@ ratios use a baseline run with 28 workers}.}
 \toprule
 Preset & Scenes $\times$ seeds & Mean boxes & $\Delta$ vs.\ baseline \\
 \midrule
-\todo{confirmation runs of the best presets on more scenes and seeds 0, 2, 3} & & & \\
+ & & & \\
 \bottomrule
 \end{tabular}
-\caption{Confirmation of the most promising development configurations.}
+\caption{Confirmation of the most promising development configurations.
+\todo{confirmation runs of the best presets on more scenes and seeds 0, 2, 3.}}
 \label{tab:confirm}
 \end{table}
 
