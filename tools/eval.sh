@@ -17,6 +17,7 @@ declare -A CFG=(
   [B]="{\"agent\":\"planners.lookahead:LookaheadPlanner\",$common,\"beta\":0.5}"
   [C]="{\"agent\":\"planners.subgoal_progress:SubgoalProgressPlanner\",$common,\"hold\":1}"
   [C2]="{\"agent\":\"planners.subgoal_progress:SubgoalProgressPlanner\",$common,\"hold\":2}"
+  [R]="{\"agent\":\"planners.relocalize:RelocalizePlanner\",$common,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
   # score vs compute: baseline scoring with N candidates
   [n8]='{"candidates":8,"generate":16,"execute":1,"tau":0.25}'
   [n32]='{"candidates":32,"generate":16,"execute":1,"tau":0.25}'
