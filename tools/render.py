@@ -47,10 +47,17 @@ def keep_old(path):
 
 def traced_episode(job):
     """evaluate.run_episode with the planner's decision trace switched on; writes <video>.trace.json/.npz."""
-    from planners import scored
-    scored.ScoredPlanner.TRACE = True
+    # The variant planners import `scored` as a top-level module (sys.path trick kept from Colab), so the
+    # worker can hold two copies of it: planners.scored (baseline) and scored (variants). Flag both.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "planners"))
+    import scored as top_scored
+    from planners import scored as pkg_scored
+    mods = (pkg_scored, top_scored)
+    for m in mods:
+        m.ScoredPlanner.TRACE, m.LAST_AGENT = True, None
     result = ev.run_episode(job)
-    agent, video = scored.LAST_AGENT, Path(job[7])
+    agent = next((m.LAST_AGENT for m in mods if m.LAST_AGENT is not None), None)
+    video = Path(job[7])
     if agent is not None and getattr(agent, "trace", None):
         arrays = {k: np.stack(v) if isinstance(v, list) else v for k, v in agent.trace_arrays.items() if len(v)}
         trace_json, trace_npz = video.with_suffix(".trace.json"), video.with_suffix(".trace.npz")
