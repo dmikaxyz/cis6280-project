@@ -26,13 +26,16 @@ GOALS = "dataset/goals/scripted-val300-every80/goals.npz"
 
 
 def eval_sh_configs():
-    """The [name]=json table of tools/eval.sh, with $common expanded."""
+    """Config per name exactly as tools/eval.sh builds it: its [name]=json table, else a planners/presets.py preset."""
     text = (Path(__file__).parent / "eval.sh").read_text()
-    common = re.search(r"common='(.*)'", text).group(1)
+    run = re.search(r"run='(.*)'", text).group(1)
     out = {}
     for name, body in re.findall(r"\[(\w+)\]=(\S+)", text):
-        body = body.strip("'\"").replace("$common", common).replace('\\"', '"')
+        body = body.strip("'\"").replace("$run", run).replace('\\"', '"')
         out[name] = json.loads(body)
+    from planners import presets
+    for name in presets.PRESETS:
+        out.setdefault(name, json.loads(f'{{"agent":"planners.presets:{name}",{run}}}'))
     return out
 
 
