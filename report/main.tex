@@ -53,8 +53,8 @@ diffusion-forcing policy that samples action blocks from the recent latents but 
 scene a list of subgoal images rendered every 80 steps from a scripted reference run (\texttt{goals.npz}).
 The metric is the mean over episodes of the peak number of stacked boxes.
 
-\paragraph{Course baseline.} Every decision (one action block of 5 steps) the baseline planner
-(\texttt{GoalPlanningAgent}) samples $N{=}16$ candidates of $H{=}16$ blocks (80 steps, exactly one subgoal spacing),
+\paragraph{Course baseline.} At every decision (one action block of 5 steps), the course's
+\texttt{GoalPlanningAgent} samples $N{=}16$ candidates of $H{=}16$ blocks (80 steps, exactly one subgoal spacing),
 predicts their latents $\zh_1,\dots,\zh_H$ with the world model, executes the first block of
 $\arg\min_i \norm{\zh^{(i)}_H - g_m}^2$, and tracks the active subgoal $m$ with a forward-only rule:
 advance while $\norm{z - g_m}^2 < \tau \cdot \mathrm{gap}_m$, with $\mathrm{gap}_m = \norm{g_m - g_{m-1}}^2$,
