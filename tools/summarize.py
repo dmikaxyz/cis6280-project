@@ -38,7 +38,7 @@ def main():
     base = next((v for k, v in runs.items() if k == "baseline"), {})
     base_agent = np.mean([e["agent_s"] for e in base.values()]) if base else None
     print(f"{'planner':38} {'eps':>4} {'mean boxes':>12} {'>=1':>5} {'>=2':>5} {'>=3':>5} {'4':>5} "
-          f"{'per seed':>18} {'agent_s':>8} {'ratio':>6} {'Δ vs base (paired)':>20}")
+          f"{'per seed':>18} {'agent_s':>8} {'ratio':>6} {'Δ vs base (paired)':>20} {'subgoals':>9}")
     for name, eps in sorted(runs.items(), key=lambda kv: kv[0] != "baseline"):
         placed = np.array([e["max_placed"] for e in eps.values()])
         se = placed.std(ddof=1) / np.sqrt(len(placed)) if len(placed) > 1 else 0
@@ -53,8 +53,12 @@ def main():
         else:
             delta = ""
         pct = lambda k: f"{100 * (placed >= k).mean():.0f}%"
+        # how far through its subgoal list the real agent got (final goal_index / number of subgoals)
+        frac = [e["goal_index"] / e["goals"] for e in eps.values() if e.get("goals")]
+        sub = f"{100 * np.mean(frac):.0f}%" if frac else "-"
+        name = name if len(name) <= 38 else name[:35] + "..."
         print(f"{name:38} {len(placed):4d} {placed.mean():6.3f} ±{se:.2f} {pct(1):>5} {pct(2):>5} {pct(3):>5} {pct(4):>5} "
-              f"{per_seed:>18} {agent:8.1f} {ratio:>6} {delta:>20}")
+              f"{per_seed:>18} {agent:8.1f} {ratio:>6} {delta:>20} {sub:>9}")
 
 
 if __name__ == "__main__":
