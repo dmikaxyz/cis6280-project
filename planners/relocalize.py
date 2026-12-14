@@ -25,9 +25,13 @@ from scored import ScoredPlanner  # noqa: E402
 
 
 class RelocalizePlanner(ScoredPlanner):
-    def __init__(self, policy_path, device="cuda", back=2, ahead=3, margin=0.7, patience=4, **kwargs):
+    def __init__(self, policy_path, device="cuda", back=2, ahead=3, margin=0.7, patience=4, skip_reached=False,
+                 **kwargs):
         super().__init__(policy_path, device, **kwargs)
         self.back, self.ahead, self.margin, self.patience = back, ahead, margin, patience
+        # skip_reached: never jump back to an earlier subgoal the latent is still within tau of. The forward rule
+        # would re-advance past it on the next step, so such a jump only makes the index flicker.
+        self.skip_reached = skip_reached
 
     def reset(self, goal_frames=None, init_frame=None, seed=None):
         super().reset(goal_frames, init_frame, seed)
@@ -41,6 +45,8 @@ class RelocalizePlanner(ScoredPlanner):
         idx = torch.arange(lo, hi + 1, device=z.device)
         d = (z - self.goals[idx]).square().sum(-1) / self.gap[idx].clamp(min=1e-6)
         d_now = d[self.index - lo]
+        if self.skip_reached:
+            d = torch.where((idx < self.index) & (d < self.tau), torch.full_like(d, float("inf")), d)
         best = int(idx[d.argmin()])
         if best != self.index and d.min() < self.margin * d_now:
             self.streak = self.streak + 1 if best == self.candidate_goal else 1
