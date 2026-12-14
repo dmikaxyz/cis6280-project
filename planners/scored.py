@@ -4,6 +4,10 @@
 subgoal switching and execution); subclasses change only how the 16 imagined candidate trajectories
 are ranked. This keeps every variant a one-variable change against the baseline.
 
+Tracing: with ScoredPlanner.TRACE = True (set only by tools/render.py, never during evaluation) every decision
+is recorded in self.trace (per-step dicts) and self.trace_arrays (latents), which render.py writes next to the
+video. Tracing only reads values the planner already computed; it does not change any decision.
+
 Load in a worker with planner dict {"file": ".../scored.py", "cls": "ScoredPlanner", ...}.
 """
 import numpy as np
@@ -11,6 +15,8 @@ import torch
 
 from assignment.training.data.cache import RAW_ACTION_DIM, STRIDE
 from assignment.training.planning.agent import GoalPlanningAgent
+
+LAST_AGENT = None  # the most recently reset agent in this process (read by tools/render.py after an episode)
 
 
 class ScoredPlanner(GoalPlanningAgent):
@@ -22,6 +28,17 @@ class ScoredPlanner(GoalPlanningAgent):
     self.gap (M,) squared distance of each subgoal from the previous one, self.tau.
     score() returns (N,) costs; the lowest cost wins.
     """
+    TRACE = False
+
+    def reset(self, goal_frames=None, init_frame=None, seed=None):
+        global LAST_AGENT
+        super().reset(goal_frames, init_frame, seed)
+        LAST_AGENT = self
+        self.trace, self.trace_arrays = [], dict(z=[], cand_end=[], chosen_pred=[])
+        if self.TRACE and self.goals is not None:
+            self.trace_arrays["goals"] = self.goals.float().cpu().numpy()
+            self.trace_arrays["init"] = self._encode(np.asarray(init_frame)[None]).float().cpu().numpy()
+            self.trace_arrays["gap"] = self.gap.float().cpu().numpy()
 
     @torch.no_grad()
     def score(self, pred):
@@ -36,7 +53,16 @@ class ScoredPlanner(GoalPlanningAgent):
         ctx = self.encoder.cfg.context
         self.frames = (self.frames + [z])[-ctx:]
         self.history = (self.history + [(z - self.z_mean) / self.z_std])[-self.policy.cfg.context:]
+        index_before, jumps_before = self.index, len(getattr(self, "jumps", []))
         self.goal_index(z)  # advance the real agent's subgoal (same tau rule as the baseline)
+        rec = None
+        if self.TRACE:
+            gap = self.gap.float().clamp(min=1e-6)
+            d_all = (z.float() - self.goals.float()).square().sum(-1) / gap
+            rec = dict(t=len(self.executed), index_before=index_before, index=self.index,
+                       relocalized=len(getattr(self, "jumps", [])) > jumps_before,
+                       d_all=[round(float(v), 3) for v in d_all])
+            self.trace_arrays["z"].append(z.float().cpu().numpy())
 
         if not self.queue:
             pctx = [self.history[0]] * (self.policy.cfg.context - len(self.history)) + self.history
@@ -51,11 +77,37 @@ class ScoredPlanner(GoalPlanningAgent):
                 with self._autocast():
                     pred = self.encoder.rollout(torch.stack(self.frames)[None].expand(n, -1, -1),
                                                 self.encoder.action_encoder(acts), self.generate)
+                self.last_reached = None
                 self.last_distance = self.score(pred.float())
                 best = int(self.last_distance.argmin())
+                if rec is not None:
+                    self._trace_decision(rec, pred.float(), blocks, best)
             raw = np.clip(blocks[best, :self.execute].cpu().numpy() * self.a_std + self.a_mean, -1, 1)
             self.queue = list(raw.reshape(-1, STRIDE, RAW_ACTION_DIM))
+            if rec is not None:
+                rec["action"] = [round(float(v), 3) for v in raw[0].reshape(-1)]
 
+        if rec is not None:
+            self.trace.append(rec)
         block = self.queue.pop(0)
         self.executed.append(torch.from_numpy((block.reshape(-1) - self.a_mean) / self.a_std).to(self.device))
         return block
+
+    def _trace_decision(self, rec, pred, blocks, best):
+        m = self.index
+        gap_m = float(self.gap[m].float().clamp(min=1e-6))
+        end = pred[:, -1]
+        goal = self.goals[m].float()
+        rec.update(
+            cost=[round(float(v), 3) for v in self.last_distance],
+            end_d=[round(float(v), 3) for v in (end - goal).square().sum(-1) / gap_m],  # baseline's metric
+            best=best,
+            # candidate diversity: mean pairwise squared distance of endpoints (in units of the active gap)
+            # and mean std of the first action block across candidates (normalized action units)
+            end_spread=round(float(torch.cdist(end, end).square().mean()) / gap_m, 3),
+            act_spread=round(float(blocks[:, 0].float().std(0).mean()), 3),
+        )
+        if getattr(self, "last_reached", None) is not None:
+            rec["reached"] = [int(v) for v in self.last_reached]
+        self.trace_arrays["cand_end"].append(end.cpu().numpy().astype(np.float16))
+        self.trace_arrays["chosen_pred"].append(pred[best].cpu().numpy().astype(np.float16))

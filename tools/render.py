@@ -11,8 +11,11 @@ import os
 import re
 import subprocess
 import sys
+import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+
+import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root, so workers can import planners.*
 from assignment.training.planning import evaluate as ev  # noqa: E402
@@ -33,6 +36,31 @@ def eval_sh_configs():
     return out
 
 
+def keep_old(path):
+    """Never overwrite: move an existing file to <dir>/old/<stem>.<mtime>.<ext> first."""
+    if path.exists():
+        stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(path.stat().st_mtime))
+        old = path.parent / "old" / f"{path.name.split('.')[0]}.{stamp}.{'.'.join(path.name.split('.')[1:])}"
+        old.parent.mkdir(parents=True, exist_ok=True)
+        path.replace(old)
+
+
+def traced_episode(job):
+    """evaluate.run_episode with the planner's decision trace switched on; writes <video>.trace.json/.npz."""
+    from planners import scored
+    scored.ScoredPlanner.TRACE = True
+    result = ev.run_episode(job)
+    agent, video = scored.LAST_AGENT, Path(job[7])
+    if agent is not None and getattr(agent, "trace", None):
+        arrays = {k: np.stack(v) if isinstance(v, list) else v for k, v in agent.trace_arrays.items() if len(v)}
+        trace_json, trace_npz = video.with_suffix(".trace.json"), video.with_suffix(".trace.npz")
+        keep_old(trace_json), keep_old(trace_npz)
+        trace_json.write_text(json.dumps(dict(config=job[3], result=result, tau=agent.tau,
+                                              decisions=agent.trace)))
+        np.savez_compressed(trace_npz, **arrays)
+    return result
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--scenes", type=int, nargs="+", required=True)
@@ -40,20 +68,25 @@ def main():
     p.add_argument("--sample-seed", type=int, default=0)
     p.add_argument("--out", type=Path, default=Path("results/videos"))
     p.add_argument("--workers", type=int, default=12)
+    p.add_argument("--horizon", type=int, default=1795, help="only for quick smoke tests; evaluation uses 1795")
     args = p.parse_args()
     os.environ["MUJOCO_GL"] = "egl"
     table = eval_sh_configs()
-    task = dict(target_count=4, horizon=1795, terminate_on_ground=False)
+    task = dict(target_count=4, horizon=args.horizon, terminate_on_ground=False)
     jobs, names = [], []
     for c in args.configs:
+        cfg = dict(table[c])
+        # Same behaviour as the course GoalPlanningAgent, but with the decision trace available.
+        cfg.setdefault("agent", "planners.scored:ScoredPlanner")
         for s in args.scenes:
             video = args.out / f"{s}_{c}.mp4"
-            jobs.append(("goal", POLICY, WM, table[c], s, task, 128, str(video), GOALS, args.sample_seed))
+            keep_old(video)
+            jobs.append(("goal", POLICY, WM, cfg, s, task, 128, str(video), GOALS, args.sample_seed))
             names.append(video)
     ctx = mp.get_context("spawn")
     with ProcessPoolExecutor(min(args.workers, len(jobs)), mp_context=ctx, initializer=ev.init_worker,
                              initargs=(ctx.Value("i", 0), [0])) as pool:
-        for video, r in zip(names, pool.map(ev.run_episode, jobs)):
+        for video, r in zip(names, pool.map(traced_episode, jobs)):
             print(f"{video}  placed {r['max_placed']}  first placement step {r['first_placement_step']}  "
                   f"subgoal {r.get('goal_index')}/{r.get('goals')}", flush=True)
     # VS Code and Windows players need H.264 in yuv420p; re-encode in place if ffmpeg is available.
