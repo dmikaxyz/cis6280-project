@@ -25,6 +25,7 @@ def main():
     d, r = t["decisions"], t["result"]
     print(f"config {t['config']}\ntau {t['tau']}  placed {r['max_placed']}  stage_steps {r['stage_steps']} "
           f"(decision = step/5)  final subgoal {r.get('goal_index')}/{r.get('goals')}  decisions {len(d)}")
+    print("fields per decision:", " ".join(sorted(set().union(*map(set, d)))) if d else "-")
     npz = a.trace.with_suffix(".npz")  # X.trace.json -> X.trace.npz
     sim = {}
     if npz.exists():
