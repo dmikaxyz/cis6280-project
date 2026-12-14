@@ -65,12 +65,20 @@ def make_agent(kind, checkpoint, world_model, config):
         _worker.clear()
         from assignment.training.planning.agent import GoalPlanningAgent, LatentPolicyAgent
         kwargs = dict(config)
+        # Our only change to the official script: an optional "agent": "module:Class" config key picks the
+        # planner class (e.g. "planners.subgoal_progress:SubgoalProgressPlanner"); the rest of the loop,
+        # scenes, seeds, horizon and metric are untouched.
+        agent_cls = kwargs.pop('agent', None)
+        if agent_cls:
+            import importlib
+            module, name = agent_cls.split(':')
+            agent_cls = getattr(importlib.import_module(module), name)
         if world_model:
             kwargs.setdefault('world_model', world_model)
         if kind == 'df':
-            _worker[key] = LatentPolicyAgent(checkpoint, 'cuda', **kwargs)
+            _worker[key] = (agent_cls or LatentPolicyAgent)(checkpoint, 'cuda', **kwargs)
         elif kind == 'goal':
-            _worker[key] = GoalPlanningAgent(checkpoint, 'cuda', **kwargs)
+            _worker[key] = (agent_cls or GoalPlanningAgent)(checkpoint, 'cuda', **kwargs)
         else:
             raise ValueError(kind)
     return _worker[key]
