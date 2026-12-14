@@ -51,7 +51,7 @@ class E(DisplacementPlanner):
         goal, gap = self.goals[m].float(), self.gap[m].float().clamp(min=1e-6)
         target, s, e = offset_target(z_now, goal, self.prev[m], self.beta)
         self.last_parts = dict(progress=s, offset=e.square().sum() / gap)  # for traces only
-        return (pred[:, -1] - target).square().sum(-1) / gap
+        return self.sqdist(pred[:, -1], target) / gap
 
 
 class ER(RelocalizePlanner, E):

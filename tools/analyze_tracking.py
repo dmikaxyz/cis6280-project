@@ -18,6 +18,9 @@ from pathlib import Path
 import numpy as np
 
 GOALS = "dataset/goals/scripted-val300-every80/goals.npz"
+import sys  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "planners"))
+from hmm import hmm_step, transition_matrix  # noqa: E402
 
 
 def demo_stages(goals, scene):
@@ -27,9 +30,38 @@ def demo_stages(goals, scene):
     return np.array([int(((steps >= 0) & (steps <= s)).sum()) for s in sub])
 
 
+def sqd(a, b, metric):
+    d = a - b
+    return (d ** 2).sum(-1) if metric == "l2" else np.abs(d).sum(-1) ** 2
+
+
+def replay_hmm(z, g, init, gap, temp=0.5, metric="l2", **p):
+    """Index sequence of G's HMM tracker (same hmm_step as the planner)."""
+    states = np.concatenate([init, g])
+    if metric != "l2":
+        gap = sqd(g, np.concatenate([init, g[:-1]]), metric)
+    sgap = np.maximum(np.concatenate([gap[:1], gap]), 1e-6)
+    log_t = transition_matrix(len(states), **p)
+    logb = np.full(len(states), -np.inf)
+    logb[0] = 0.0
+    out, jumps, prev = [], [], 0
+    for t, zt in enumerate(z):
+        logb = hmm_step(logb, log_t, sqd(zt, states, metric) / sgap, temp)
+        idx = min(int(logb.argmax()), len(g) - 1)
+        if idx != prev:
+            jumps.append((t, prev, idx))
+        prev = idx
+        out.append(idx)
+    return np.array(out), jumps
+
+
 def replay(z, g, gap, tau=0.25, norm="gap", back=2, ahead=3, margin=0.7, patience=4, reloc=True,
-           skip_reached=False, dwell=0):
+           skip_reached=False, dwell=0, metric="l2", init=None, hmm=None):
     """Index sequence of baseline forward rule (+ optional R) on real latents z (T, D)."""
+    if hmm is not None:
+        return replay_hmm(z, g, init, gap, metric=metric, **hmm)
+    if metric != "l2":
+        gap = sqd(g, np.concatenate([init, g[:-1]]), metric)
     m_total, index, cand, streak, out, jumps = len(g), 0, None, 0, [], []
     scale = gap if norm == "gap" else np.full_like(gap, np.median(gap))
     since = 10 ** 9
@@ -39,7 +71,7 @@ def replay(z, g, gap, tau=0.25, norm="gap", back=2, ahead=3, margin=0.7, patienc
             out.append(index)
             continue
         before = index
-        d_raw = ((zt - g) ** 2).sum(-1)
+        d_raw = sqd(zt, g, metric)
         while index < m_total - 1 and d_raw[index] < tau * gap[index]:
             index += 1
         if reloc:
@@ -72,6 +104,13 @@ VARIANTS = {
     "baseline + dwell 8":       dict(reloc=False, dwell=8),
     "R -2..+3 + dwell 8":       dict(norm="gap", back=2, ahead=3, dwell=8),
     "R -1..+1 skip + dwell 8":  dict(norm="gap", back=1, ahead=1, skip_reached=True, dwell=8),
+    "L1 baseline (no R)":       dict(reloc=False, metric="l1"),
+    "L1 R -2..+3 (H)":          dict(metric="l1"),
+    "HMM temp 0.1":             dict(hmm=dict(temp=0.1)),
+    "HMM temp 0.25":            dict(hmm=dict(temp=0.25)),
+    "HMM temp 0.5 (G)":         dict(hmm=dict(temp=0.5)),
+    "HMM temp 1.0":             dict(hmm=dict(temp=1.0)),
+    "HMM temp 0.5 L1":          dict(hmm=dict(temp=0.5), metric="l1"),
 }
 
 
@@ -93,7 +132,7 @@ def main():
               f"{stage.tolist()}")
         print(f"  recorded tracker: on-stage {np.mean(stage[recorded] == real):.0%}, final idx {recorded[-1]}")
         for name, kw in VARIANTS.items():
-            idx, jumps = replay(z, g, gap, tau=t["tau"], **kw)
+            idx, jumps = replay(z, g, gap, tau=t["tau"], init=arr["init"].astype(np.float64), **kw)
             on = np.mean(stage[idx] == real)
             ahead_ = np.mean(stage[idx] > real)
             bad = sum(stage[b] != real[tt] for tt, _, b in jumps)

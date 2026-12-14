@@ -56,7 +56,7 @@ class RelocalizePlanner(ScoredPlanner):
         m = len(self.goals)
         lo, hi = max(0, self.index - self.back), min(m - 1, self.index + self.ahead)
         idx = torch.arange(lo, hi + 1, device=z.device)
-        d = (z - self.goals[idx]).square().sum(-1) / self.gap[idx].clamp(min=1e-6)
+        d = self.sqdist(z, self.goals[idx]) / self.gap[idx].clamp(min=1e-6)
         d_now = d[self.index - lo]
         if self.skip_reached:
             d = torch.where((idx < self.index) & (d < self.tau), torch.full_like(d, float("inf")), d)

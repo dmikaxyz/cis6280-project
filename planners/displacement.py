@@ -29,11 +29,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scored import ScoredPlanner  # noqa: E402
 
 
-def displacement_cost(pred, z_now, goal, prev, gap, alpha):
-    """pred (N, H, D), z_now/goal/prev (D,), gap scalar -> cost (N,). Pure function (see _selftest)."""
+def _sq_l2(a, b):
+    return (a - b).square().sum(-1)
+
+
+def displacement_cost(pred, z_now, goal, prev, gap, alpha, sq=_sq_l2):
+    """pred (N, H, D), z_now/goal/prev (D,), gap scalar -> cost (N,). Pure function (see _selftest).
+    sq(a, b) = squared distance (squared L2 by default; the planner passes its metric)."""
     end = pred[:, -1]
-    endpoint = (end - goal).square().sum(-1)
-    disp = ((end - z_now) - (goal - prev)).square().sum(-1)
+    endpoint = sq(end, goal)
+    disp = sq(end - z_now, goal - prev)
     return (alpha * endpoint + (1 - alpha) * disp) / gap
 
 
@@ -56,13 +61,13 @@ class DisplacementPlanner(ScoredPlanner):
         m = self.index
         z_now = self.frames[-1].float()
         goal, gap = self.goals[m].float(), self.gap[m].float().clamp(min=1e-6)
-        at_goal = (z_now - goal).square().sum() < self.tau * gap
+        at_goal = self.sqdist(z_now, goal) < self.tau * gap
         alpha = 1.0 if at_goal else self.alpha
         end = pred[:, -1]
-        self.last_parts = dict(endpoint=(end - goal).square().sum(-1) / gap,        # for traces only
-                               disp=((end - z_now) - (goal - self.prev[m])).square().sum(-1) / gap,
+        self.last_parts = dict(endpoint=self.sqdist(end, goal) / gap,        # for traces only
+                               disp=self.sqdist(end - z_now, goal - self.prev[m]) / gap,
                                alpha=torch.tensor(alpha))
-        return displacement_cost(pred, z_now, goal, self.prev[m], gap, alpha)
+        return displacement_cost(pred, z_now, goal, self.prev[m], gap, alpha, self.sqdist)
 
 
 def _selftest():

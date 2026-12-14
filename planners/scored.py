@@ -32,20 +32,45 @@ class ScoredPlanner(GoalPlanningAgent):
     """
     TRACE = False
 
+    def __init__(self, policy_path, device="cuda", metric="l2", **kwargs):
+        super().__init__(policy_path, device, **kwargs)
+        # metric: "l2" = the course's squared L2 everywhere; "l1" = squared L1 norm, (sum |a-b|)^2, used in place of
+        # squared L2 for the subgoal gaps, the tau switch rule and (in subclasses) all scoring/tracking distances.
+        # Squaring keeps every ratio (tau, margins) on the same footing; L1 weighs many small deviations (e.g. a box)
+        # relatively more than a few large ones (e.g. the hand). As in V-JEPA 2-AC's L1 planning energy.
+        assert metric in ("l2", "l1"), metric
+        self.metric = metric
+
+    def sqdist(self, a, b):
+        """Squared distance along the last dim under self.metric (broadcasts)."""
+        d = a - b
+        return d.square().sum(-1) if getattr(self, "metric", "l2") == "l2" else d.abs().sum(-1).square()
+
     def reset(self, goal_frames=None, init_frame=None, seed=None):
         global LAST_AGENT
         super().reset(goal_frames, init_frame, seed)
         LAST_AGENT = self
+        if self.metric != "l2" and self.goals is not None:  # gaps under the chosen metric
+            prev = torch.cat([self._encode(np.asarray(init_frame)[None]), self.goals[:-1]])
+            self.gap = self.sqdist(self.goals, prev)
         self.trace, self.trace_arrays = [], dict(z=[], cand_pred=[], cand_act=[])
         if self.TRACE and self.goals is not None:
             self.trace_arrays["goals"] = self.goals.float().cpu().numpy()
             self.trace_arrays["init"] = self._encode(np.asarray(init_frame)[None]).float().cpu().numpy()
             self.trace_arrays["gap"] = self.gap.float().cpu().numpy()
 
+    def goal_index(self, z):
+        if self.metric == "l2":
+            return super().goal_index(z)  # the course rule, unchanged
+        while self.index < len(self.goals) - 1 and \
+                self.sqdist(z, self.goals[self.index]) < self.tau * self.gap[self.index]:
+            self.index += 1
+        return self.index
+
     @torch.no_grad()
     def score(self, pred):
         # Baseline rule: squared distance of the final predicted latent to the active subgoal.
-        return (pred[:, -1] - self.goals[self.index]).square().sum(-1)
+        return self.sqdist(pred[:, -1], self.goals[self.index])
 
     @torch.no_grad()
     def step(self, frame):
@@ -60,7 +85,7 @@ class ScoredPlanner(GoalPlanningAgent):
         rec = None
         if self.TRACE:
             gap = self.gap.float().clamp(min=1e-6)
-            d_all = (z.float() - self.goals.float()).square().sum(-1) / gap
+            d_all = self.sqdist(z.float(), self.goals.float()) / gap
             rec = dict(t=len(self.executed), index_before=index_before, index=self.index,
                        relocalized=len(getattr(self, "jumps", [])) > jumps_before,
                        d_all=[round(float(v), 3) for v in d_all])
@@ -83,8 +108,10 @@ class ScoredPlanner(GoalPlanningAgent):
                     pred = self.encoder.rollout(torch.stack(self.frames)[None].expand(n, -1, -1),
                                                 self.encoder.action_encoder(acts), self.generate)
                 self.last_reached = self.last_parts = None
+                self.cand_blocks = blocks  # (N, generate, A) normalized actions, for scores that use them (F)
                 self.last_distance = self.score(pred.float())
                 best = int(self.last_distance.argmin())
+                self.chosen_plan, self.chosen_at_index = blocks[best], self.index
                 if rec is not None:
                     self._trace_decision(rec, pred.float(), blocks, best)
             raw = np.clip(blocks[best, :self.execute].cpu().numpy() * self.a_std + self.a_mean, -1, 1)
@@ -106,7 +133,7 @@ class ScoredPlanner(GoalPlanningAgent):
         goal = self.goals[m].float()
         rec.update(
             cost=[round(float(v), 3) for v in self.last_distance],
-            end_d=[round(float(v), 3) for v in (end - goal).square().sum(-1) / gap_m],  # baseline's metric
+            end_d=[round(float(v), 3) for v in self.sqdist(end, goal) / gap_m],  # baseline's metric
             best=best,
             # candidate diversity: mean pairwise squared distance of endpoints (in units of the active gap)
             # and mean std of the first action block across candidates (normalized action units)

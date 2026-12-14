@@ -15,6 +15,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from displacement import DisplacementPlanner  # noqa: E402
 from displacement_relocalize import DisplacementProgressRelocalizePlanner, DisplacementRelocalizePlanner  # noqa: E402
 from lookahead import LookaheadPlanner  # noqa: E402
+from coherence import F as _F  # noqa: E402
+from hmm import G as _G  # noqa: E402
 from offset_goal import E as _E, ER as _ER  # noqa: E402
 from progress_relocalize import ProgressRelocalizePlanner  # noqa: E402
 from relocalize import RelocalizePlanner  # noqa: E402
@@ -46,6 +48,12 @@ PRESETS = {
     "DR11sd": (DisplacementRelocalizePlanner, dict(tau=0.25, alpha=0.5, skip_reached=True, dwell=8, **R11)),
     "E":      (_E, dict(tau=0.25, beta=0.5)),
     "ER":     (_ER, dict(tau=0.25, beta=0.5, **R_)),
+    # literature-inspired (see the docstrings): F = DR + BID backward coherence, G = D + HMM subgoal tracker,
+    # H / HE = DR / E with squared-L1 instead of squared-L2 distances everywhere (V-JEPA 2-AC plans with L1)
+    "F":      (_F, dict(tau=0.25, alpha=0.5, coh=0.5, coh_k=4, **R_)),
+    "G":      (_G, dict(tau=0.25, alpha=0.5, temp=0.5, p_fwd=1 / 16, p_skip=0.005, p_back=0.01)),
+    "H":      (DisplacementRelocalizePlanner, dict(tau=0.25, alpha=0.5, metric="l1", **R_)),
+    "HE":     (_E, dict(tau=0.25, beta=0.5, metric="l1")),
 }
 
 
