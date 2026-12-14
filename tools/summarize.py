@@ -10,6 +10,9 @@ from pathlib import Path
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tidy_results import name_of  # noqa: E402
+
 
 def load(paths):
     files = []
@@ -20,19 +23,8 @@ def load(paths):
         r = json.loads(f.read_text())
         if "episodes" not in r:
             continue
-        cfg = dict(r["config"])
-        short = dict(TrajCostPlanner="A", LookaheadPlanner="B", SubgoalProgressPlanner="C",
-                     RelocalizePlanner="R", ProgressRelocalizePlanner="CR", DisplacementPlanner="D",
-                     DisplacementRelocalizePlanner="DR", DisplacementProgressRelocalizePlanner="DCR")
-        name = cfg.pop("agent", "baseline").split(":")[-1]
-        name = short.get(name, name)
-        extra = {k: v for k, v in cfg.items() if k not in ("candidates", "generate", "execute", "tau")}
-        default = dict(candidates=16, generate=16, execute=1, tau=0.25)
-        core = {k: cfg[k] for k in default if k in cfg and cfg[k] != default[k]}  # only non-default
-        if core:
-            name += " " + ",".join(f"{k}={v}" for k, v in sorted(core.items()))
-        if extra:
-            name += " " + ",".join(f"{k}={v}" for k, v in sorted(extra.items()))
+        # Same names as everywhere else (presets / eval.sh); unknown configs fall back to their parameters.
+        name = name_of(r["config"]) or json.dumps(r["config"], sort_keys=True)
         for e in r["episodes"]:
             runs[name][(e["scene_seed"], r["sample_seed"])] = e
     return runs

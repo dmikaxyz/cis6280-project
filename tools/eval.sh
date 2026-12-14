@@ -69,3 +69,4 @@ python -m assignment.training.planning.evaluate \
   --scenes "$scenes" --target-count 4 --horizon 1795 --sample-seeds $seeds \
   --workers "${WORKERS:-12}" --out-dir "$out" \
   --configs "${configs[@]}"
+python tools/tidy_results.py "$out"   # <name>.s<seed>.json; contents unchanged
