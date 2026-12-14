@@ -21,7 +21,10 @@ def load(paths):
         if "episodes" not in r:
             continue
         cfg = dict(r["config"])
+        short = dict(TrajCostPlanner="A", LookaheadPlanner="B", SubgoalProgressPlanner="C",
+                     RelocalizePlanner="R", ProgressRelocalizePlanner="CR")
         name = cfg.pop("agent", "baseline").split(":")[-1]
+        name = short.get(name, name)
         extra = {k: v for k, v in cfg.items() if k not in ("candidates", "generate", "execute", "tau")}
         core = {k: cfg[k] for k in ("candidates", "generate", "execute", "tau") if k in cfg}
         if core != dict(candidates=16, generate=16, execute=1, tau=0.25):
