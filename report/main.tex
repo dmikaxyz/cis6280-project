@@ -117,6 +117,24 @@ $j^\star$ for $P=4$ consecutive decisions, the active subgoal jumps to $m \lefta
 steps the scene has already passed; backward jumps redo a step after a drop. Cost: a few vector distances per
 decision.
 
+\subsection{G: subgoal tracking as a hidden Markov model (alternative to R)}\label{sec:hmm}
+The $\tau$ rule and R are hand-made heuristics on distances to single subgoals. G replaces both with one
+probabilistic tracker, inspired by ordered temporal alignment to a demonstration~\citep{kedia2025orca}: it keeps a
+belief over \emph{where in the demonstration} the scene is and updates it every decision by forward
+filtering~\citep{rabiner1989hmm}. The states are $s\in\{0,\dots,M\}$, where $s=0$ is the initial frame and $s=j+1$
+means ``subgoal $j$ reached''; their latents are $\sigma_0=g_{-1}$, $\sigma_{j+1}=g_j$, with normalizers
+$\gamma_0=\mathrm{gap}_0$, $\gamma_{j+1}=\mathrm{gap}_j$. Starting from $b(0)=1$,
+\begin{equation}
+b'(s') \;\propto\; \exp\!\Big(-\frac{\norm{z-\sigma_{s'}}^2}{T\,\gamma_{s'}}\Big)\,\sum_{s} b(s)\,P(s'\mid s),
+\qquad m = \min\big(\arg\max_{s} b'(s),\; M-1\big),
+\end{equation}
+i.e.\ in state $s$ the planner aims for subgoal $g_s$, the next one not yet reached. The transition prior encodes the
+demonstration's pace: $P(s{+}1\mid s)=1/16$ (the demo advances one subgoal per 16 decisions), $P(s{+}2\mid s)=0.005$
+(skip), $P(s{-}1\mid s)=0.01$ (a drop), $P(s\mid s)$ the rest; temperature $T=0.5$. A single misleading frame
+cannot move the belief far, because it has to beat the prior, while consistent evidence moves it within a few
+decisions, and a false advance is undone as soon as earlier states explain the frames better. G uses D's score;
+the update costs one $(M{+}1)\times(M{+}1)$ matrix-vector product per decision.
+
 \subsection{F: backward coherence (commitment)}
 Following bidirectional decoding~\citep{liu2025bid}, F keeps the action blocks $a^{\text{prev}}_{1:H}$ of the
 candidate executed at the previous decision and measures how well each new candidate continues it:
@@ -184,16 +202,7 @@ $a^{(i)}_1,\dots,a^{(i)}_H$; $z$ is the current real latent; $m$ the active subg
 \item \textbf{R window.} DR11 restricts R to neighbours, $b=a=1$. CRb0 forbids backward jumps ($b=0$).
   \emph{Result:} DR11 1.38 (vs.\ 1.62), CRb0 1.08 (vs.\ CR's 1.50): CRb0's tracker races ahead (81\% of subgoals
   ``reached'') without stacking.
-\item \textbf{G, HMM tracker} (with D's score). States $s\in\{0,\dots,M\}$: $s=0$ is the initial frame, $s=j+1$
-  means ``subgoal $j$ reached'', with state latents $\sigma_0=g_{-1}$, $\sigma_{j+1}=g_j$. Each decision the belief
-  $b$ is forward-filtered~\citep{rabiner1989hmm}:
-  \begin{equation}
-  b'(s') \propto \exp\!\Big(-\frac{\norm{z-\sigma_{s'}}^2}{T\,\mathrm{gap}_{s'}}\Big)\sum_{s} b(s)\,P(s'\mid s),
-  \qquad m = \min\big(\arg\max_s b'(s),\,M-1\big),
-  \end{equation}
-  with $P(s{+}1|s)=1/16$ (the demo advances one subgoal per 16 decisions), $P(s{+}2|s)=0.005$, $P(s{-}1|s)=0.01$,
-  $P(s|s)=1-\sum$ and $T=0.5$, inspired by ordered alignment to a demonstration~\citep{kedia2025orca}. It replaces
-  both the $\tau$ rule and R. \emph{Result:} 1.62, equal to DR, with the most subgoals reached (61\%).
+\item \textbf{G, HMM tracker} instead of the $\tau$ rule and R: see \S\ref{sec:hmm}.
 \end{itemize}
 
 \paragraph{Alternative distance.}
@@ -340,6 +349,8 @@ ratios use a baseline run with 28 workers}.}
 \item Score and tracking changes are complementary: D alone ($+0.17$) and R alone ($+0.04$) help little,
       D + R gives $+0.46$. With the forward-only tracker, D keeps steering toward a stale subgoal; with R but the
       baseline score, a re-localized subgoal still carries the constant offset.
+\item The HMM tracker G matches DR (1.62, $+0.46$) with one principled mechanism instead of the $\tau$ rule plus
+      R's heuristics, and passes the most subgoals (61\%). It is a candidate to combine with F's coherence term.
 \item Commitment adds most on top: F ($+0.71$) succeeds on at least one box in every episode and stacks all four
       in 12\% of them, at the same compute as DR.
 \item Things that did not help: restricting R to neighbouring subgoals (DR11), a tighter $\tau$ (D15, DR15), the
