@@ -27,9 +27,10 @@ def load(paths):
         name = cfg.pop("agent", "baseline").split(":")[-1]
         name = short.get(name, name)
         extra = {k: v for k, v in cfg.items() if k not in ("candidates", "generate", "execute", "tau")}
-        core = {k: cfg[k] for k in ("candidates", "generate", "execute", "tau") if k in cfg}
-        if core != dict(candidates=16, generate=16, execute=1, tau=0.25):
-            extra.update(core)
+        default = dict(candidates=16, generate=16, execute=1, tau=0.25)
+        core = {k: cfg[k] for k in default if k in cfg and cfg[k] != default[k]}  # only non-default
+        if core:
+            name += " " + ",".join(f"{k}={v}" for k, v in sorted(core.items()))
         if extra:
             name += " " + ",".join(f"{k}={v}" for k, v in sorted(extra.items()))
         for e in r["episodes"]:
