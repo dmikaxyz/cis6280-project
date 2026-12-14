@@ -21,6 +21,7 @@ declare -A CFG=(
   [R]="{\"agent\":\"planners.relocalize:RelocalizePlanner\",$common,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
   [CR]="{\"agent\":\"planners.progress_relocalize:ProgressRelocalizePlanner\",$common,\"hold\":2,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
   [CRb0]="{\"agent\":\"planners.progress_relocalize:ProgressRelocalizePlanner\",$common,\"hold\":2,\"back\":0,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
+  [D]="{\"agent\":\"planners.displacement:DisplacementPlanner\",$common,\"alpha\":0.5}"
   # score vs compute for the CR planners: same settings, N candidates
   [CR8]='{"agent":"planners.progress_relocalize:ProgressRelocalizePlanner","candidates":8,"generate":16,"execute":1,"tau":0.25,"hold":2,"back":2,"ahead":3,"margin":0.7,"patience":4}'
   [CR32]='{"agent":"planners.progress_relocalize:ProgressRelocalizePlanner","candidates":32,"generate":16,"execute":1,"tau":0.25,"hold":2,"back":2,"ahead":3,"margin":0.7,"patience":4}'

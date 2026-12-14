@@ -22,7 +22,7 @@ def load(paths):
             continue
         cfg = dict(r["config"])
         short = dict(TrajCostPlanner="A", LookaheadPlanner="B", SubgoalProgressPlanner="C",
-                     RelocalizePlanner="R", ProgressRelocalizePlanner="CR")
+                     RelocalizePlanner="R", ProgressRelocalizePlanner="CR", DisplacementPlanner="D")
         name = cfg.pop("agent", "baseline").split(":")[-1]
         name = short.get(name, name)
         extra = {k: v for k, v in cfg.items() if k not in ("candidates", "generate", "execute", "tau")}
