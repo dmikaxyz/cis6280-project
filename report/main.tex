@@ -205,7 +205,8 @@ $a^{(i)}_1,\dots,a^{(i)}_H$; $z$ is the current real latent; $m$ the active subg
 
 \paragraph{Sampling and compute.}
 \begin{itemize}[leftmargin=*]
-\item \textbf{More candidates}, $N\in\{8,32,48\}$ for DR and the baseline score (\S\ref{sec:compute}).
+\item \textbf{More candidates}, $N\in\{32,48\}$ for the baseline, DR and F (\S\ref{sec:compute}).
+  \emph{Result so far:} DR with $N=32$ scores 1.12, below DR with $N=16$ (1.62).
 \item \textbf{I, adaptive candidate count.} $N_t = 48$ if $t<8$ or a new furthest subgoal
   ($m_t > \max_{t'<t} m_{t'}$) was reached in the last 8 decisions, else $N_t = 16$: compute goes where the next box
   is chosen. \emph{Result:} 1.21 at $0.62\times$ compute, worse than DR (1.62): more samples at the decisive moments did not help.
@@ -362,19 +363,44 @@ Preset & Scenes $\times$ seeds & Mean boxes & $\Delta$ vs.\ baseline \\
 % ---------------------------------------------------------------------------------------------------------------
 \section{Experiment B: score vs.\ compute}\label{sec:compute}
 
-We vary the number of candidates $N \in \{8, 16, 32, 48\}$ for the baseline scoring and for our planner, and add
-the adaptive schedule I, and plot mean boxes against mean \texttt{agent\_s} per episode
-(Fig.~\ref{fig:compute}). The 3$\times$ compute cap is marked.
+The only compute knob of the planner is the number of sampled candidates per decision. We run the baseline, DR and
+F with $N \in \{16, 32, 48\}$ (everything else fixed) on the development subset, add the adaptive schedule I, and
+plot mean boxes against mean \texttt{agent\_s} per episode (Table~\ref{tab:compute}, Fig.~\ref{fig:compute}).
+The 3$\times$ compute cap is marked.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{$N=16$} & \multicolumn{2}{c}{$N=32$} & \multicolumn{2}{c}{$N=48$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Planner & boxes & agent\_s & boxes & agent\_s & boxes & agent\_s \\
+\midrule
+baseline & 1.17 & \todo{} & \todo{} & & \todo{} & \\
+DR       & 1.62 & 238 & 1.12 & 383 & \todo{} & \\
+F        & 1.88 & 241 & \todo{} & & \todo{} & \\
+\bottomrule
+\end{tabular}
+\caption{Score vs.\ compute on the development subset (24 scenes, seed 0). agent\_s is the mean planning time per
+episode in seconds on one L4 with 12 workers. I (adaptive 16/48): 1.21 boxes at 302\,s.
+\todo{baseline agent\_s at $N=16$ is being re-measured with 12 workers.}}
+\label{tab:compute}
+\end{table}
 
 \begin{figure}[h]
 \centering
-\figplaceholder{score vs.\ compute: mean boxes vs.\ agent\_s, baseline $N\in\{8,16,32,48\}$, ours
-$N\in\{8,16,32,48\}$, I; vertical line at $3\times$ baseline}
-\caption{Score vs.\ compute. \todo{make figure from results/dev and results/official.}}
+\figplaceholder{score vs.\ compute: mean boxes vs.\ agent\_s for baseline, DR and F at $N\in\{16,32,48\}$, plus I;
+vertical line at $3\times$ baseline}
+\caption{Score vs.\ compute. \todo{make figure from Table~\ref{tab:compute}.}}
 \label{fig:compute}
 \end{figure}
 
-\todo{Results: DR32 and DR48 are running; n8/n32/n48 for the baseline score.}
+\paragraph{More samples do not help.} Doubling the candidates of DR lowers its score from 1.62 to 1.12 boxes
+($-0.50$, about two standard errors on 24 episodes). A likely reason is the optimizer's curse of
+sample-then-verify: with more samples, the top-scoring candidate is increasingly one whose \emph{predicted}
+outcome is good because of a world-model error rather than a good action. The adaptive schedule I points the same way.
+Our gains therefore come from better scoring, tracking and commitment, not from more compute.
+\todo{confirm with DR48, F32/F48 and the baseline at $N=32/48$.}
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Analysis: failure cases and what did not work}\label{sec:analysis}
