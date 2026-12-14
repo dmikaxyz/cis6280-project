@@ -16,16 +16,11 @@ echo "CPUs: $(nproc)"
 
 sudo apt-get update -qq
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-  libegl1 libgl1 libgles2 libglib2.0-0 ffmpeg git
+  libegl1 libgl1 libgles2 libglib2.0-0 ffmpeg git python3-venv python3-dev
 
-# The course setup wants python3.12; fall back to whatever python3 exists if it is missing.
-if ! command -v python3.12 >/dev/null; then
-  echo "python3.12 not found, trying the deadsnakes PPA" >&2
-  sudo apt-get install -y -qq software-properties-common
-  sudo add-apt-repository -y ppa:deadsnakes/ppa
-  sudo apt-get update -qq
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3.12 python3.12-venv
-fi
+# The course setup defaults to python3.12; use the system python3 (3.13 on Debian 13) if 3.12 is missing.
+export PYTHON_BIN="${PYTHON_BIN:-$(command -v python3.12 || command -v python3)}"
+echo "python: $PYTHON_BIN ($($PYTHON_BIN --version))"
 bash scripts/setup.sh --worldmodel
 
 export HF_HUB_DISABLE_XET=1
