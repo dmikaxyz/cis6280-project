@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Run the official evaluate.py for one or more planner configs. Usage (from the repo root):
+#   bash tools/eval.sh dev  baseline C            # first 24 val scenes, sample seed 0 -> results/dev/
+#   bash tools/eval.sh official C                 # 300 scenes, sample seeds 0 2 3   -> results/official/
+#   SEEDS="2" bash tools/eval.sh official C       # one sample seed only (each writes its own report)
+# Planner names map to --configs JSON below. WORKERS defaults to 28 (32-CPU L4 VM; the CPU is the bottleneck).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source .venv/bin/activate
+export MUJOCO_GL=egl
+
+mode=$1; shift
+common='"candidates":16,"generate":16,"execute":1,"tau":0.25'
+declare -A CFG=(
+  [baseline]="{$common}"
+  [A]="{\"agent\":\"planners.traj_cost:TrajCostPlanner\",$common}"
+  [B]="{\"agent\":\"planners.lookahead:LookaheadPlanner\",$common,\"beta\":0.5}"
+  [C]="{\"agent\":\"planners.subgoal_progress:SubgoalProgressPlanner\",$common,\"hold\":1}"
+  [C2]="{\"agent\":\"planners.subgoal_progress:SubgoalProgressPlanner\",$common,\"hold\":2}"
+)
+configs=()
+for name in "$@"; do configs+=("${CFG[$name]:?unknown planner $name}"); done
+
+case $mode in
+  dev)      scenes=${SCENES:-24};  seeds=${SEEDS:-0};     out=results/dev ;;
+  official) scenes=300;            seeds=${SEEDS:-0 2 3}; out=results/official ;;
+  *) echo "mode must be dev or official" >&2; exit 2 ;;
+esac
+
+python -m assignment.training.planning.evaluate \
+  checkpoints/policy/df-smwm-c1-sigma04/policy.pt \
+  --world-model checkpoints/jepa/smwm-c3/model.pt \
+  --kind goal --goals dataset/goals/scripted-val300-every80/goals.npz \
+  --scenes "$scenes" --target-count 4 --horizon 1795 --sample-seeds $seeds \
+  --workers "${WORKERS:-28}" --out-dir "$out" \
+  --configs "${configs[@]}"
