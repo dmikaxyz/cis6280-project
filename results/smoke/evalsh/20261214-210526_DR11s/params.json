@@ -1,0 +1,21 @@
+{
+ "mode": "dev",
+ "scenes": 1,
+ "sample_seeds": [
+  0
+ ],
+ "start_seed": 100000,
+ "commit": "e10d4965572f675a3eb53f7b22c86f386d2ba96f",
+ "planners": {
+  "DR11s": {
+   "base": "displacement_relocalize.DisplacementRelocalizePlanner",
+   "tau": 0.25,
+   "alpha": 0.5,
+   "skip_reached": true,
+   "back": 1,
+   "ahead": 1,
+   "margin": 0.7,
+   "patience": 4
+  }
+ }
+}

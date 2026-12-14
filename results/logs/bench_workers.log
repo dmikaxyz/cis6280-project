@@ -1,0 +1,8 @@
+CPUs 32, GPU memory in use 0.0 GB, 250 steps per episode
+{"workers": 12, "wall_s": 37.4, "throughput": 80.1, "per_episode": 6.68, "agent_share": 0.87, "gpu_gb": 9.2, "cpu_load": 7.7, "load_s": 9.2}
+{"workers": 16, "wall_s": 51.0, "throughput": 78.4, "per_episode": 4.9, "agent_share": 0.89, "gpu_gb": 12.2, "cpu_load": 13.1, "load_s": 10.2}
+{"workers": 24, "wall_s": 75.9, "throughput": 79.0, "per_episode": 3.29, "agent_share": 0.9, "gpu_gb": 18.4, "cpu_load": 21.4, "load_s": 12.8}
+skip 32: predicted 24.5 GB GPU memory > 21.5
+skip 48: predicted 36.8 GB GPU memory > 21.5
+
+best: 12 workers, 80.1 steps/s -> official run (900 episodes) ~5.6 h

@@ -1,0 +1,42 @@
+{
+ "mode": "dev",
+ "scenes": 24,
+ "sample_seeds": [
+  0
+ ],
+ "start_seed": 100000,
+ "commit": "4daed40644e28e0e4f87b1558eebeca58e9c4ec2",
+ "planners": {
+  "DR11s": {
+   "base": "displacement_relocalize.DisplacementRelocalizePlanner",
+   "tau": 0.25,
+   "alpha": 0.5,
+   "skip_reached": true,
+   "back": 1,
+   "ahead": 1,
+   "margin": 0.7,
+   "patience": 4
+  },
+  "DRd": {
+   "base": "displacement_relocalize.DisplacementRelocalizePlanner",
+   "tau": 0.25,
+   "alpha": 0.5,
+   "dwell": 8,
+   "back": 2,
+   "ahead": 3,
+   "margin": 0.7,
+   "patience": 4
+  },
+  "DR11sd": {
+   "base": "displacement_relocalize.DisplacementRelocalizePlanner",
+   "tau": 0.25,
+   "alpha": 0.5,
+   "skip_reached": true,
+   "dwell": 8,
+   "back": 1,
+   "ahead": 1,
+   "margin": 0.7,
+   "patience": 4
+  }
+ }
+}

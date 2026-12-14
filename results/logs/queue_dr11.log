@@ -1,0 +1,21 @@
+# 2026-12-14T20:32:58+00:00 eval.sh dev DR11 DR11s START=100000 SCENES=24 SEEDS=0 WORKERS=12 commit=b50e429
+{"policy": "checkpoints/policy/df-smwm-c1-sigma04/policy.pt", "config": {"agent": "planners.displacement_relocalize:DisplacementRelocalizePlanner", "candidates": 16, "generate": 16, "execute": 1, "tau": 0.25, "alpha": 0.5, "back": 1, "ahead": 1, "margin": 0.7, "patience": 4}, "sample_seed": 0, "episodes": 24, "success": 0.0, "reached": {"placed>=1": 0.8333333333333334, "placed>=2": 0.5, "placed>=3": 0.041666666666666664, "placed>=4": 0.0}, "max_placed_hist": {"0": 4, "1": 8, "2": 11, "3": 1}, "grasped": 1.0, "lifted": 0.875, "mean_steps_success": null, "ground_fall_episodes": 0.0, "mean_max_placed": 1.375, "wall_s": 543.2}
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/user/cis6280/assignment/training/planning/evaluate.py", line 227, in <module>
+    main()
+    ~~~~^^
+  File "/home/user/cis6280/assignment/training/planning/evaluate.py", line 221, in main
+    (out_dir/f'{name}.json').write_text(json.dumps(report, indent=1))
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/pathlib/_local.py", line 557, in write_text
+    return PathBase.write_text(self, data, encoding, errors, newline)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/pathlib/_abc.py", line 651, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/pathlib/_local.py", line 539, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 36] File name too long: 'results/dev/df-smwm-c1-sigma04.policy.goal.agentplanners.displacement_relocalize:DisplacementRelocalizePlanner_ahead1_alpha0.5_back1_candidates16_execute1_generate16_margin0.7_patience4_skip_reachedTrue_tau0.25.val-t4.wm-smwm-c3-model.scripted-val300-every80.seed100000-n24-h1795.json'

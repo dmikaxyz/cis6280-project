@@ -1,0 +1,69 @@
+# 2026-12-14T21:18:45+00:00 eval.sh dev DR11s DRd DR11sd START=100000 SCENES=24 SEEDS=0 WORKERS=12 commit=4daed40
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/lib/python3.13/concurrent/futures/process.py", line 254, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "/usr/lib/python3.13/concurrent/futures/process.py", line 203, in _process_chunk
+    return [fn(*args) for args in chunk]
+            ~~^^^^^^^
+  File "/home/user/cis6280/assignment/training/planning/evaluate.py", line 105, in run_episode
+    agent = make_agent(kind, checkpoint, world_model, config)
+  File "/home/user/cis6280/assignment/training/planning/evaluate.py", line 81, in make_agent
+    _worker[key] = (agent_cls or GoalPlanningAgent)(checkpoint, 'cuda', **kwargs)
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/cis6280/planners/presets.py", line 62, in __init__
+    base.__init__(self, policy_path, device, **{**params, **kwargs})
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/cis6280/planners/relocalize.py", line 30, in __init__
+    super().__init__(policy_path, device, **kwargs)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/cis6280/planners/displacement.py", line 47, in __init__
+    super().__init__(policy_path, device, **kwargs)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/cis6280/planners/scored.py", line 36, in __init__
+    super().__init__(policy_path, device, **kwargs)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/cis6280/assignment/training/planning/agent.py", line 91, in __init__
+    super().__init__(policy_path, device, **kwargs)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/cis6280/assignment/training/planning/agent.py", line 44, in __init__
+    self.reset()
+    ~~~~~~~~~~^^
+  File "/home/user/cis6280/planners/relocalize.py", line 40, in reset
+    super().reset(goal_frames, init_frame, seed)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/cis6280/planners/displacement.py", line 52, in reset
+    super().reset(goal_frames, init_frame, seed)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/cis6280/planners/scored.py", line 53, in reset
+    if self.metric != "l2" and self.goals is not None:  # gaps under the chosen metric
+       ^^^^^^^^^^^
+AttributeError: 'DR11s' object has no attribute 'metric'
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/user/cis6280/assignment/training/planning/evaluate.py", line 227, in <module>
+    main()
+    ~~~~^^
+  File "/home/user/cis6280/assignment/training/planning/evaluate.py", line 213, in main
+    results = list(pool.map(run_episode, jobs))
+  File "/usr/lib/python3.13/concurrent/futures/process.py", line 617, in _chain_from_iterable_of_lists
+    for element in iterable:
+                   ^^^^^^^^
+  File "/usr/lib/python3.13/concurrent/futures/_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/usr/lib/python3.13/concurrent/futures/_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ~~~~~~~~~~^^^^^^^^^
+  File "/usr/lib/python3.13/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.13/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+AttributeError: 'DR11s' object has no attribute 'metric'

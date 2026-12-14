@@ -1,0 +1,20 @@
+{
+ "mode": "dev",
+ "scenes": 24,
+ "sample_seeds": [
+  0
+ ],
+ "start_seed": 100000,
+ "commit": "232a91032cd52ba05cb5b4d02a7e4650a1026ca7",
+ "planners": {
+  "A": {
+   "base": "traj_cost.TrajCostPlanner",
+   "tau": 0.25
+  },
+  "B": {
+   "base": "lookahead.LookaheadPlanner",
+   "tau": 0.25,
+   "beta": 0.5
+  }
+ }
+}

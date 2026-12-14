@@ -1,0 +1,34 @@
+{
+ "mode": "dev",
+ "scenes": 24,
+ "sample_seeds": [
+  0
+ ],
+ "start_seed": 100000,
+ "commit": "393d3ef81a64f391d240cc45399c90a1ba044ff1",
+ "planners": {
+  "I": {
+   "base": "compute.I",
+   "tau": 0.25,
+   "alpha": 0.5,
+   "hi": 48,
+   "k": 8,
+   "back": 2,
+   "ahead": 3,
+   "margin": 0.7,
+   "patience": 4
+  },
+  "J": {
+   "base": "compute.J",
+   "tau": 0.25,
+   "alpha": 0.5,
+   "back": 2,
+   "ahead": 3,
+   "margin": 0.7,
+   "patience": 4
+  },
+  "DR32": "see tools/eval.sh",
+  "DR48": "see tools/eval.sh",
+  "baseline": "see tools/eval.sh"
+ }
+}
