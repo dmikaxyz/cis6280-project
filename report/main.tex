@@ -13,6 +13,7 @@
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{enumitem}
+\usepackage[section]{placeins}  % floats never move past the start of the next section
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
 
@@ -261,6 +262,7 @@ G   & D + HMM tracker & $T=0.5$, $p_{+1}=1/16$, $p_{+2}=0.005$, $p_{-1}=0.01$ \\
 \section{Official results}\label{sec:official}
 
 All 300 validation scenes, sample seeds 0, 2 and 3, the Stage~5 command with our agent key:
+\par\noindent\begin{minipage}{\linewidth}  % keeps the command on one page
 \begin{footnotesize}
 \begin{verbatim}
 bash tools/eval.sh official <PRESET>
@@ -273,6 +275,7 @@ bash tools/eval.sh official <PRESET>
 #                 "candidates":16,"generate":16,"execute":1}'
 \end{verbatim}
 \end{footnotesize}
+\end{minipage}
 
 \begin{table}[h]
 \centering\small
