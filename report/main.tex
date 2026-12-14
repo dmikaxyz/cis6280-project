@@ -64,7 +64,7 @@ $g_{-1}$ the latent of the initial frame and $\tau=0.25$. Published references o
 \paragraph{Observations.} Watching episodes with per-decision traces (\S\ref{sec:analysis}) we saw three recurring
 failure modes:
 \begin{enumerate}[nosep]
-\item \textbf{Lost place.} The real episode diverges from the script (another box first, a drop, a slower grasp).
+\item \textbf{Lost place.} The real episode diverges from the script (another box was moved first, a drop, a slower grasp).
       The forward-only tracker either never reaches $g_m$ (and hovers in front of it for the rest of the episode)
       or advances on a false match (the latent is dominated by the hand, so ``hand above the right spot'' looks like
       ``box placed'').
@@ -284,13 +284,13 @@ NVIDIA L4 VM with 12 workers. Course rows are the published numbers.
 % ---------------------------------------------------------------------------------------------------------------
 \section{Experiment A: ablation of each planner change}\label{sec:ablation}
 
-\paragraph{Protocol (disclosed).} To iterate quickly, all development comparisons use a fixed subset: the first
-24 validation scenes (scene seeds 100000--100023), sample seed 0, $\approx$9 minutes per configuration on one L4.
+\paragraph{Development protocol.} To iterate quickly, all development comparisons use a fixed subset: the first
+24 validation scenes (scene seeds 100000--100023), sample seed 0, which takes $\approx$9 minutes per configuration
+to test on one L4 with 12 workers.
 Every configuration runs on the same scenes and seed, so we report the paired difference to the baseline with its
 standard error over scenes. With 24 episodes this SE is about $\pm0.2$ boxes, so only large effects are trusted;
 the most promising configurations are then re-validated on more scenes and all three seeds
-(\todo{Table~\ref{tab:confirm}}) before being reported as official results. The held-out scenes used for grading
-were never used.
+(\todo{Table~\ref{tab:confirm}}) before being reported as official results.
 
 \begin{table}[t]
 \centering\small
