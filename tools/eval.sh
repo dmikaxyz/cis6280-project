@@ -23,7 +23,7 @@ declare -A CFG=(
   [CRb0]="{\"agent\":\"planners.progress_relocalize:ProgressRelocalizePlanner\",$common,\"hold\":2,\"back\":0,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
   [D]="{\"agent\":\"planners.displacement:DisplacementPlanner\",$common,\"alpha\":0.5}"
   [DR]="{\"agent\":\"planners.displacement_relocalize:DisplacementRelocalizePlanner\",$common,\"alpha\":0.5,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
-  [DCR]="{\"agent\":\"planners.displacement_relocalize:DisplacementProgressRelocalizePlanner\",$common,\"alpha\":0.5,\"hold\":2,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
+  [DCR]="{\"agent\":\"planners.dcr:DCR\",$common,\"alpha\":0.5,\"hold\":2,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
   # tighter subgoal switching (tau 0.15 instead of 0.25)
   [D15]="{\"agent\":\"planners.displacement:DisplacementPlanner\",\"candidates\":16,\"generate\":16,\"execute\":1,\"tau\":0.15,\"alpha\":0.5}"
   [DR15]="{\"agent\":\"planners.displacement_relocalize:DisplacementRelocalizePlanner\",\"candidates\":16,\"generate\":16,\"execute\":1,\"tau\":0.15,\"alpha\":0.5,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
