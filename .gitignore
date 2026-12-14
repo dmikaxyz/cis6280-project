@@ -25,4 +25,7 @@ df-smwm-c1-sigma04/
 onpolicy-*/
 
 report/build/
+# videos and trace arrays are published as GitHub release assets, not in git (see results/README.md)
+results/**/*.mp4
+results/**/*.npz
 report/main_preview.pdf
