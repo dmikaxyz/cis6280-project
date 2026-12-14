@@ -30,6 +30,9 @@ declare -A CFG=(
   # dwell: hold each new subgoal for 8 decisions (4 s) before the next change
   [DRd]="{\"agent\":\"planners.displacement_relocalize:DisplacementRelocalizePlanner\",$common,\"alpha\":0.5,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4,\"dwell\":8}"
   [DR11sd]="{\"agent\":\"planners.displacement_relocalize:DisplacementRelocalizePlanner\",$common,\"alpha\":0.5,\"back\":1,\"ahead\":1,\"margin\":0.7,\"patience\":4,\"skip_reached\":true,\"dwell\":8}"
+  # E: offset-corrected goal (compare E vs D, ER vs DR)
+  [E]="{\"agent\":\"planners.offset_goal:E\",$common,\"beta\":0.5}"
+  [ER]="{\"agent\":\"planners.offset_goal:ER\",$common,\"beta\":0.5,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
   # tighter subgoal switching (tau 0.15 instead of 0.25)
   [D15]="{\"agent\":\"planners.displacement:DisplacementPlanner\",\"candidates\":16,\"generate\":16,\"execute\":1,\"tau\":0.15,\"alpha\":0.5}"
   [DR15]="{\"agent\":\"planners.displacement_relocalize:DisplacementRelocalizePlanner\",\"candidates\":16,\"generate\":16,\"execute\":1,\"tau\":0.15,\"alpha\":0.5,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
