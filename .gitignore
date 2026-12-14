@@ -29,3 +29,4 @@ report/build/
 results/**/*.mp4
 results/**/*.npz
 report/main_preview.pdf
+release/
