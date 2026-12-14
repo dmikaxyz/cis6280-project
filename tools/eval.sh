@@ -22,20 +22,20 @@ declare -A CFG=(
   [CR]="{\"agent\":\"planners.progress_relocalize:ProgressRelocalizePlanner\",$common,\"hold\":2,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
   [CRb0]="{\"agent\":\"planners.progress_relocalize:ProgressRelocalizePlanner\",$common,\"hold\":2,\"back\":0,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
   [D]="{\"agent\":\"planners.displacement:DisplacementPlanner\",$common,\"alpha\":0.5}"
-  [DR]="{\"agent\":\"planners.displacement_relocalize:DisplacementRelocalizePlanner\",$common,\"alpha\":0.5,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
+  [DR]="{\"agent\":\"planners.short:DR\",$common,\"alpha\":0.5,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
   [DCR]="{\"agent\":\"planners.dcr:DCR\",$common,\"alpha\":0.5,\"hold\":2,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
   # DR with R limited to the neighbouring subgoals (-1..+1); s = no back-jumps to subgoals still within tau
-  [DR11]="{\"agent\":\"planners.displacement_relocalize:DisplacementRelocalizePlanner\",$common,\"alpha\":0.5,\"back\":1,\"ahead\":1,\"margin\":0.7,\"patience\":4}"
-  [DR11s]="{\"agent\":\"planners.displacement_relocalize:DisplacementRelocalizePlanner\",$common,\"alpha\":0.5,\"back\":1,\"ahead\":1,\"margin\":0.7,\"patience\":4,\"skip_reached\":true}"
+  [DR11]="{\"agent\":\"planners.short:DR\",$common,\"alpha\":0.5,\"back\":1,\"ahead\":1,\"margin\":0.7,\"patience\":4}"
+  [DR11s]="{\"agent\":\"planners.short:DR\",$common,\"alpha\":0.5,\"back\":1,\"ahead\":1,\"margin\":0.7,\"patience\":4,\"skip_reached\":true}"
   # dwell: hold each new subgoal for 8 decisions (4 s) before the next change
-  [DRd]="{\"agent\":\"planners.displacement_relocalize:DisplacementRelocalizePlanner\",$common,\"alpha\":0.5,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4,\"dwell\":8}"
-  [DR11sd]="{\"agent\":\"planners.displacement_relocalize:DisplacementRelocalizePlanner\",$common,\"alpha\":0.5,\"back\":1,\"ahead\":1,\"margin\":0.7,\"patience\":4,\"skip_reached\":true,\"dwell\":8}"
+  [DRd]="{\"agent\":\"planners.short:DR\",$common,\"alpha\":0.5,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4,\"dwell\":8}"
+  [DR11sd]="{\"agent\":\"planners.short:DR\",$common,\"alpha\":0.5,\"back\":1,\"ahead\":1,\"margin\":0.7,\"patience\":4,\"skip_reached\":true,\"dwell\":8}"
   # E: offset-corrected goal (compare E vs D, ER vs DR)
   [E]="{\"agent\":\"planners.offset_goal:E\",$common,\"beta\":0.5}"
   [ER]="{\"agent\":\"planners.offset_goal:ER\",$common,\"beta\":0.5,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
   # tighter subgoal switching (tau 0.15 instead of 0.25)
   [D15]="{\"agent\":\"planners.displacement:DisplacementPlanner\",\"candidates\":16,\"generate\":16,\"execute\":1,\"tau\":0.15,\"alpha\":0.5}"
-  [DR15]="{\"agent\":\"planners.displacement_relocalize:DisplacementRelocalizePlanner\",\"candidates\":16,\"generate\":16,\"execute\":1,\"tau\":0.15,\"alpha\":0.5,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
+  [DR15]="{\"agent\":\"planners.short:DR\",\"candidates\":16,\"generate\":16,\"execute\":1,\"tau\":0.15,\"alpha\":0.5,\"back\":2,\"ahead\":3,\"margin\":0.7,\"patience\":4}"
   # score vs compute for the CR planners: same settings, N candidates
   [CR8]='{"agent":"planners.progress_relocalize:ProgressRelocalizePlanner","candidates":8,"generate":16,"execute":1,"tau":0.25,"hold":2,"back":2,"ahead":3,"margin":0.7,"patience":4}'
   [CR32]='{"agent":"planners.progress_relocalize:ProgressRelocalizePlanner","candidates":32,"generate":16,"execute":1,"tau":0.25,"hold":2,"back":2,"ahead":3,"margin":0.7,"patience":4}'
@@ -61,6 +61,11 @@ mkdir -p results/logs/runs
 log="results/logs/runs/$(date +%Y%m%d-%H%M%S)_${mode}_$(IFS=_; echo "$*")${START:+_from$START}.log"
 exec > >(tee -a "$log") 2>&1
 echo "# $(date -Is) eval.sh $mode $* START=${START:-100000} SCENES=$scenes SEEDS=$seeds WORKERS=${WORKERS:-12} commit=$(git rev-parse --short HEAD 2>/dev/null || echo ?)"
+
+# Fail now, not after hours of GPU time, if evaluate.py could not save a report (filename > 255 bytes).
+python tools/check_names.py --start-seed "${START:-100000}" --scenes "$scenes" --sample-seeds $seeds \
+  --goals dataset/goals/scripted-val300-every80/goals.npz --configs "${configs[@]}"
+if [ -n "${DRYRUN:-}" ]; then echo "dry run: names OK"; exit 0; fi
 
 python -m assignment.training.planning.evaluate \
   checkpoints/policy/df-smwm-c1-sigma04/policy.pt \
