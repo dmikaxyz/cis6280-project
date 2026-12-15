@@ -460,6 +460,7 @@ Planner & boxes & agent\_s & boxes & agent\_s & boxes & agent\_s \\
 baseline & 1.17 / 1.54 & 240 & \todo{} & & \todo{} & \\
 DR       & 1.62 & 238 & 1.12 & 383 & 1.08 & 539 \\
 F        & 1.88 & 241 & \todo{} & & \todo{} & \\
+GF       & 2.46 & 231 & \todo{} & & \todo{} & \\
 \bottomrule
 \end{tabular}
 \caption{Score vs.\ compute on the development subset (24 scenes, seed 0). agent\_s is the mean planning time per
@@ -470,9 +471,10 @@ I (adaptive 16/48): 1.21 boxes at 302\,s.}
 
 \begin{figure}[h]
 \centering
-\figplaceholder{score vs.\ compute: mean boxes vs.\ agent\_s for baseline, DR and F at $N\in\{16,32,48\}$, plus I;
-vertical line at $3\times$ baseline}
-\caption{Score vs.\ compute. \todo{make figure from Table~\ref{tab:compute}.}}
+\includegraphics[width=0.75\linewidth]{figures/compute.pdf}
+\caption{Score vs.\ compute on the development subset (24 scenes, seed 0): mean boxes (standard error over episodes)
+against mean planning time per episode, for $N\in\{16,32,48\}$ candidates; dashed: the 3$\times$ cap.
+Made with \texttt{tools/plot\_compute.py}. \todo{update when the $N=32/48$ runs are in.}}
 \label{fig:compute}
 \end{figure}
 
@@ -501,7 +503,31 @@ accurate offline (82\%) but gets stuck again. The HMM tracker is not more often 
 this offline replay (50\%), yet it is the only tracker that helps in closed loop (Table~\ref{tab:confirm}). Being
 exactly on stage is therefore a poor proxy for success; what seems to matter is that the active subgoal does not
 flicker, since a jump of the HMM needs consistent evidence over several decisions against the demonstration's pace.
-\todo{check flicker rates of G vs.\ DR in traces.}
+Closed-loop traces confirm this (Table~\ref{tab:flicker}): R changes the active subgoal about 16 times per minute,
+and 12 of those are flickers back to a subgoal it had just left; the HMM tracker switches 5.5 times per minute and
+almost never flickers, close to the baseline's monotone $\tau$ rule. The executed actions follow the tracker: with R,
+consecutive executed blocks differ about 1.7$\times$ as much as with the baseline or the HMM, i.e.\ the arm is
+repeatedly redirected.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lccccc}
+\toprule
+Planner & switches/min & backward/min & flickers/min & block change & peak boxes \\
+\midrule
+baseline & 2.5  & 0.0 & 0.0  & 1.00 & 1.75 \\
+DR       & 15.7 & 6.9 & 12.0 & 1.64 & 1.25 \\
+G        & 5.5  & 1.1 & 0.3  & 0.94 & 1.75 \\
+F        & \todo{} & & & & \\
+GF       & \todo{} & & & & \\
+\bottomrule
+\end{tabular}
+\caption{Tracking and commitment in closed loop: 4 traced development episodes per planner (scenes 100035, 100072,
+100137, 100183; sample seed 0). Switches: changes of the active subgoal; flickers: returns to a subgoal active within
+the previous 5\,s; block change: mean squared difference between consecutive executed action blocks (normalized
+actions). Computed with \texttt{tools/trace\_stats.py}.}
+\label{tab:flicker}
+\end{table}
 
 \paragraph{Offset-invariant scores.} The displacement score D was motivated by constant offsets between scene and
 demonstration, but neither D (screening) nor DR (confirmation) beats the baseline reliably, and the geometrically
@@ -509,8 +535,19 @@ cleaner offset-corrected target E is no better (1.33 like D; 1.04 with R). Our r
 the binding problem: as long as the planner keeps switching between modes, a better target for each single
 decision does not translate into progress, which is what the commitment term addresses.
 
-\paragraph{Remaining failure modes.} \todo{from videos of F: grasp failures the planner cannot see, aliasing between
-same-coloured boxes, false ``placed'' switches when the hand hovers over the stack.}
+\paragraph{Remaining failure modes.} The simulator's box state, recorded for analysis only, shows where episodes
+are lost physically (\texttt{tools/failure\_stats.py}, same 12 traced episodes of baseline, DR and G):
+\begin{itemize}[nosep]
+\item \textbf{Idle hand.} The hand holds no box during 69--82\% of an episode. Most time is spent approaching,
+      re-approaching after a switch of mode, or hovering, not carrying boxes.
+\item \textbf{Lifts that are not placed.} 10 of 28 lifts end without a placement (the box is dropped or set down
+      outside the stack). The planner has no explicit signal for this; it only sees latent distances to subgoals.
+\item \textbf{Knocked stacks.} 7 times a stacked box is lost again (the count goes down for more than 1\,s).
+\item \textbf{Stalls.} In 9 of 12 episodes nothing is placed during the last minute or more, although the
+      planner is still running; on scene 100183 none of the three planners places a box.
+\end{itemize}
+These are limits of the frozen policy and world model rather than of the subgoal choice, and they bound what
+test-time planning alone can achieve. \todo{redo with F and GF traces; add a short look at 2--3 videos.}
 
 \begin{figure}[h]
 \centering
