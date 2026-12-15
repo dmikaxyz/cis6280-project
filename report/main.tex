@@ -502,9 +502,19 @@ switches themselves; but with about 24 switches per minute out of 120 decisions 
 decisions, and there it keeps the arm on its current motion instead of re-choosing among fresh samples. Our
 interpretation is that this between-switch dithering, not the switches, is what costs the baseline and DR most,
 which would explain why F gains despite R's flicker; it also suggests combining commitment with a stable tracker
-(GF), where the term is skipped less often. GF shows both properties at once: it switches and flickers as rarely as
-G (0.25 flickers per minute) and has the smallest block change of all planners (0.27), with the highest peak on
-these four episodes (2.25 boxes, including one full stack of four).
+(GF), where the term is skipped less often.
+
+\paragraph{GF: stable tracking and commitment together.} G and F each fix one half of the problem. G's tracker is
+stable, but its arm still dithers about as much as the baseline's (block change 0.94): a correct subgoal alone
+does not stop the planner from re-choosing among fresh samples. F's arm is smooth, but its tracker flickers, so
+about 20\% of its decisions skip the coherence term. GF has both
+properties (Table~\ref{tab:flicker}): it switches and flickers as rarely as G (6.9 switches and 0.25 flickers per
+minute, so the coherence term is skipped on only about 6\% of decisions) and has the smallest block change of all
+planners (0.27). In the simulator truth of its four traced episodes the hand is empty 57\% of the time, the lowest
+of all planners (64--82\% for the others), and it lifts boxes more often (14 lifts vs.\ 7--11). Its remaining
+weakness is placement: 6 of those 14 lifts end without a box on the stack. On these four episodes GF reaches the
+highest mean peak (2.25 boxes), including the only full stack of four. These are four episodes only; whether the
+advantage over F holds is decided by the three-seed and fresh-scene results (Table~\ref{tab:confirm}).
 
 \begin{table}[h]
 \centering\small
