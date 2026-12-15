@@ -308,25 +308,26 @@ bash tools/eval.sh official <PRESET>
 \end{footnotesize}
 \end{minipage}
 
-\begin{table}[h]
-\centering\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lccccccc}
-\toprule
-Planner & $\geq1$ & $\geq2$ & $\geq3$ & 4 & Mean boxes & agent\_s & Ratio \\
-\midrule
-Policy only (course)  & 81.4\% & 35.7\% & 8.6\% & 1.1\% & 1.27 & -- & -- \\
-Planner (course)      & 85.2\% & 41.4\% & 11.8\% & 2.4\% & 1.41 & & 1.00 \\
-Baseline (our run)    & & & & & & & 1.00 \\
-\textbf{Ours (GF)}    & & & & & & & \\
-\bottomrule
-\end{tabular}
-\caption{Full test set results on the 300 validation scenes, seeds 0, 2, 3 (mean over the three seeds).
-Compute ratio = our mean \texttt{agent\_s} per episode / the baseline planner's, both measured on the same
-NVIDIA L4 VM with 12 workers. Course rows are the published numbers.
-\todo{fill our rows and agent\_s; per-seed numbers and confidence interval.}}
-\label{tab:official}
-\end{table}
+% Full test set table: commented out for the Dec 14 submission; restore once the 300-scene run of GF is done.
+% \begin{table}[h]
+% \centering\small
+% \setlength{\tabcolsep}{4pt}
+% \begin{tabular}{lccccccc}
+% \toprule
+% Planner & $\geq1$ & $\geq2$ & $\geq3$ & 4 & Mean boxes & agent\_s & Ratio \\
+% \midrule
+% Policy only (course)  & 81.4\% & 35.7\% & 8.6\% & 1.1\% & 1.27 & -- & -- \\
+% Planner (course)      & 85.2\% & 41.4\% & 11.8\% & 2.4\% & 1.41 & & 1.00 \\
+% Baseline (our run)    & & & & & & & 1.00 \\
+% \textbf{Ours (GF)}    & & & & & & & \\
+% \bottomrule
+% \end{tabular}
+% \caption{Full test set results on the 300 validation scenes, seeds 0, 2, 3 (mean over the three seeds).
+% Compute ratio = our mean \texttt{agent\_s} per episode / the baseline planner's, both measured on the same
+% NVIDIA L4 VM with 12 workers. Course rows are the published numbers.
+% \todo{fill our rows and agent\_s; per-seed numbers and confidence interval.}}
+% \label{tab:official}
+% \end{table}
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Experiment A: ablation of each planner change}\label{sec:ablation}
