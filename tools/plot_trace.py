@@ -40,7 +40,8 @@ for ax, path in zip(axes[:, 0], a.traces):
             ax2.set_yticks(range(5))
             ax2.set_ylabel("boxes", color="#c0504d")
     name = path.name.split("_", 1)[1].split(".")[0]
-    ax.set_title(f"{name}: scene {path.name.split('_')[0]}, peak {t['result']['max_placed']} boxes", fontsize=9,
+    n = t["result"]["max_placed"]
+    ax.set_title(f"{name}: scene {path.name.split('_')[0]}, peak {n} box{'' if n == 1 else 'es'} stacked", fontsize=9,
                  loc="left")
 axes[-1, 0].set_xlabel("time [s] (one decision = 0.5 s)")
 fig.tight_layout()
