@@ -28,6 +28,8 @@ def episode(path):
     t = json.loads(Path(path).read_text())
     a = np.load(Path(path).with_suffix(".npz"))
     placed, grasp, lifted = a["sim_placed"].astype(int), a["sim_grasp"], a["sim_lifted"]
+    # ignore changes of the stacked count that revert within 1 s (10 env steps): contact flicker, not a real event
+    placed = np.array([np.bincount(placed[max(0, i - 5):i + 5]).argmax() for i in range(len(placed))])
     d = np.diff(placed)
     ups, downs = np.flatnonzero(d > 0) + 1, np.flatnonzero(d < 0) + 1
     lifts = onsets(lifted)
