@@ -161,6 +161,17 @@ To separate commitment from D and R we also run \textbf{K}: the baseline's endpo
 same coherence term, i.e.\ $c_K^{(i)} = \norm{\zh^{(i)}_H-g_m}^2/\mathrm{median}_j\norm{\zh^{(j)}_H-g_m}^2 +
 \lambda\,\kappa^{(i)}/\mathrm{median}_j\kappa^{(j)}$.
 
+\subsection{GF: HMM tracking with commitment}\label{sec:gf}
+GF combines the two components that helped over three seeds and drops the one that did not: the HMM tracker of G
+(\S\ref{sec:hmm}) chooses the active subgoal, replacing both the $\tau$ rule and R, and candidates are ranked by
+D's score plus the coherence term of F,
+\begin{equation}
+c_{GF}^{(i)} = \frac{c_D^{(i)}}{\operatorname{median}_j c_D^{(j)}} + \lambda\,\frac{\kappa^{(i)}}{\operatorname{median}_j \kappa^{(j)}},
+\qquad \lambda = 0.5,\ k=4,
+\end{equation}
+with $m$ from the HMM. As in F, the coherence term is skipped whenever the HMM changed the active subgoal since the
+previous decision. Compute is the same as the baseline's.
+
 \subsection{All other variants we tried}\label{sec:variants}
 We list every variant we implemented, in the order we tried them, with its exact rule and its development result
 (mean boxes on the 24-scene subset, baseline 1.17; \S\ref{sec:ablation}). Unless stated, everything not mentioned
@@ -264,6 +275,7 @@ DR  & D + R & as above \\
 F   & D + R + coherence & $\lambda=0.5$, $k=4$ \\
 G   & D + HMM tracker & $T=0.5$, $p_{+1}=1/16$, $p_{+2}=0.005$, $p_{-1}=0.01$ \\
 K   & baseline + coherence & $\lambda=0.5$, $k=4$ \\
+GF  & D + HMM tracker + coherence & as G and F \\
 \todo{final} & \todo{} & \todo{} \\
 \bottomrule
 \end{tabular}
@@ -370,6 +382,8 @@ runs (1.17 and 1.54); repeated runs of an episode are averaged before pairing. C
       ($+0.01\pm0.13$). Its large lead on seed 0 during screening (1.62 vs.\ 1.17) was within the run-to-run noise.
 \item \textbf{The probabilistic tracker does.} With the same displacement score, replacing R by the HMM tracker
       (G) gives $+0.24\pm0.14$, so tracking matters when it is robust to single misleading frames.
+\item \textbf{Combining the two helpful components.} GF (HMM tracker + commitment, no R) reaches 2.46 boxes on
+      seed 0, the highest screening result by far. \todo{seeds 2, 3 and the fresh scenes decide whether this holds.}
 \end{itemize}
 
 \paragraph{Screening.} Table~\ref{tab:ablation} lists every variant from the screening stage. Its $\Delta$ is paired
@@ -414,6 +428,7 @@ HE   & E with L1 metric                         & 1.08 & $-0.08\pm0.19$  & 32\% 
 \textbf{F} & \textbf{DR + coherence}            & \textbf{1.88} & $\mathbf{+0.71\pm0.22}$ & 58\% & 1.00 \\
 I    & DR, adaptive 16/48 candidates            & 1.21 & $+0.04\pm0.22$  & 55\% & 1.26 \\
 J    & DR + warm start                          & 1.29 & $+0.12\pm0.20$  & 46\% & 1.04 \\
+\textbf{GF} & \textbf{G + coherence}            & \textbf{2.46} & $\mathbf{+1.29\pm0.24}$ & 66\% & 0.96 \\
 \bottomrule
 \end{tabular}
 \caption{Screening: 24 validation scenes, sample seed 0, one run each. $\Delta$ is the paired
