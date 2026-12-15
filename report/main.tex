@@ -488,7 +488,10 @@ get the tracker unstuck. Closed-loop traces show why (Table~\ref{tab:flicker}): 
 16 times per minute, and 12 of those are flickers back to a subgoal it had just left, so whatever it gains by
 getting unstuck it loses by jumping to wrong subgoals. The arm follows the tracker: consecutive executed blocks
 differ 1.6$\times$ as much as the baseline's. The HMM tracker switches 5.5 times per minute and almost never
-flickers, because a jump needs consistent evidence over several decisions against the demonstration's pace. In an
+flickers. A plausible reason, by construction rather than measured: its transition prior favours staying on the
+current subgoal (probability $\approx0.92$ per decision, vs.\ $1/16$ forward) and makes backward moves unlikely
+($0.01$), so a switch, and
+especially a switch back, needs a large likelihood ratio, whereas R's rule acts on a single decision's distances. In an
 offline replay on recorded latents (\texttt{tools/analyze\_tracking.py}) it was not more often on the
 demonstration's true stage than R; for closed-loop success, not flickering matters more than being exactly on stage.
 
