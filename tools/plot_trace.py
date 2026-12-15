@@ -29,7 +29,7 @@ for ax, path in zip(axes[:, 0], a.traces):
     ax.step(sec, [x["index"] for x in d], where="post", color="#3b6ea8", lw=1.2, label="subgoal the planner steers towards")
     ax.set_ylabel("subgoal", color="#3b6ea8")
     if t["result"].get("goals"):
-        ax.set_ylim(-0.5, t["result"]["goals"] - 0.5)  # same scale in every panel: all subgoals of the scene
+        ax.set_ylim(-1.5, t["result"]["goals"] - 0.5)  # same scale in every panel: all subgoals of the scene
     npz = path.with_suffix(".npz")
     if npz.exists():
         arr = np.load(npz)
@@ -38,7 +38,7 @@ for ax, path in zip(axes[:, 0], a.traces):
             ax2 = ax.twinx()
             ax2.step(np.arange(len(placed)) / 10, placed, where="post", color="#c0504d", lw=1.4,
                      label="boxes stacked (simulator)")
-            ax2.set_ylim(-0.4, 4.2)  # red zero sits a little above blue zero so the lines do not overlap
+            ax2.set_ylim(-0.12, 4.2)  # red zero sits just below blue zero so the lines do not overlap
             ax2.set_yticks(range(5))
             ax2.set_ylabel("boxes", color="#c0504d")
             if ax is axes[0, 0]:
