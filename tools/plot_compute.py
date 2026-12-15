@@ -38,13 +38,15 @@ for p in map(Path, a.paths):
             continue
         n = name_of(r["config"])
         boxes[n] += [e["max_placed"] for e in r["episodes"]]
-        secs[n] += [e["agent_s"] for e in r["episodes"]]
+        log = f.parent / "run.log"  # timing only from runs whose log records 12 workers (same load as the cap)
+        if log.exists() and "WORKERS=12" in log.read_text():
+            secs[n] += [e["agent_s"] for e in r["episodes"]]
 
 fig, ax = plt.subplots(figsize=(5.5, 3.4))
 for fam in a.families:
     label, names = fam.split(":")
     pts = [(np.mean(secs[n]), np.mean(boxes[n]), np.std(boxes[n], ddof=1) / np.sqrt(len(boxes[n])), n)
-           for n in names.split(",") if boxes.get(n)]
+           for n in names.split(",") if boxes.get(n) and secs.get(n)]
     if not pts:
         continue
     x, y, e, ns = zip(*pts)
