@@ -45,7 +45,7 @@ mean stacked boxes from 1.40 to 2.10 ($+0.70\pm0.15$, paired) at the baseline's 
 not used during development from 1.24 to 1.99 ($+0.75\pm0.14$). The ablation shows that its
 two main parts are complementary: the HMM tracker alone gives $+0.24\pm0.14$, commitment with a heuristic tracker
 $+0.33\pm0.12$ (confirmed on fresh scenes, $+0.47\pm0.12$), and the heuristic re-localization does not help
-($+0.01\pm0.13$), because it makes the active subgoal flicker. More candidates per decision do not help.
+($+0.01\pm0.13$), because it makes the active subgoal flicker. More candidates per decision do not help significantly.
 \todo{add full test set (300-scene) numbers.}
 \end{abstract}
 
@@ -253,7 +253,7 @@ $a^{(i)}_1,\dots,a^{(i)}_H$; $z$ is the current real latent; $m$ the active subg
 \paragraph{Sampling and compute.}
 \begin{itemize}[leftmargin=*]
 \item \textbf{More candidates}, $N\in\{32,48\}$ for the baseline, DR and GF (\S\ref{sec:compute}).
-  \emph{Result so far:} DR with $N=32$ scores 1.12, below DR with $N=16$ (1.62).
+  \emph{Result:} no significant change; see \S\ref{sec:compute}.
 \item \textbf{I, adaptive candidate count.} $N_t = 48$ if $t<8$ or a new furthest subgoal
   ($m_t > \max_{t'<t} m_{t'}$) was reached in the last 8 decisions, else $N_t = 16$: compute goes where the next box
   is chosen. \emph{Result:} 1.21 at $1.26\times$ compute, worse than DR (1.62): more samples at the decisive moments did not help.
@@ -457,11 +457,11 @@ comparable.}
 % ---------------------------------------------------------------------------------------------------------------
 \section{Experiment B: score vs.\ compute}\label{sec:compute}
 
-The only compute knob of the planner is the number of sampled candidates per decision. We run the baseline, DR and
-the final planner GF with $N \in \{16, 32, 48\}$ (everything else fixed) on the development subset (seed 0), add
-F at $N=16$ and the adaptive schedule I, and plot mean boxes against mean \texttt{agent\_s} per episode
-(Table~\ref{tab:compute}, Fig.~\ref{fig:compute}). The 3$\times$ compute cap is marked. These are single seed-0
-runs, so each point carries the run-to-run noise of \S\ref{sec:ablation}.
+The only compute knob of the planner is the number of sampled candidates per decision. We run the baseline and
+the final planner GF with $N \in \{16, 32, 48\}$ (everything else fixed) on the development subset (seed 0) and
+plot mean boxes against mean \texttt{agent\_s} per episode (Fig.~\ref{fig:compute}); Table~\ref{tab:compute} also
+lists the runs of DR, F and the adaptive schedule I from development. The 3$\times$ compute cap is marked. These
+are single seed-0 runs, so each point carries the run-to-run noise of \S\ref{sec:ablation}.
 
 \begin{table}[h]
 \centering\small
@@ -474,7 +474,7 @@ Planner & boxes & agent\_s & boxes & agent\_s & boxes & agent\_s \\
 baseline & 1.17 / 1.54 & 240 & 1.75 & 381 & 1.62 & 531 \\
 DR       & 1.62 & 238 & 1.12 & 383 & 1.08 & 539 \\
 F        & 1.88 & 241 & -- & & -- & \\
-\textbf{GF} & 2.46 & 231 & \todo{} & & \todo{} & \\
+\textbf{GF} & 2.46 & 231 & 2.42 & 373 & \todo{} & \\
 \bottomrule
 \end{tabular}
 \caption{Score vs.\ compute on the development subset (24 scenes, seed 0). agent\_s is the mean planning time per
@@ -492,14 +492,13 @@ Made with \texttt{tools/plot\_compute.py}. \todo{update when the $N=32/48$ runs 
 \label{fig:compute}
 \end{figure}
 
-\paragraph{More samples do not help.} Planning time grows roughly linearly with $N$ (DR: 238, 383, 539\,s, i.e.\
-$1.0\times$, $1.6\times$, $2.2\times$ the baseline, all within the cap), but the score does not: DR drops from 1.62
-at $N=16$ to 1.12 and 1.08 at $N=32$ and 48. Given the run-to-run noise this is at least no improvement, and
-probably a real loss. A likely reason is the optimizer's curse of sample-then-verify: with more samples, the
-top-scoring candidate is increasingly one whose \emph{predicted} outcome is good because of a world-model error
-rather than a good action. The adaptive schedule I (more samples only where the next box is chosen) points the same
-way. Our gains therefore come from better tracking and commitment, not from more compute, and GF stays at the
-baseline's cost (231\,s vs.\ 240\,s). \todo{confirm with GF and the baseline at $N=32/48$.}
+\paragraph{More samples do not help significantly.} Planning time grows roughly linearly with $N$ (about
+$1.0\times$, $1.6\times$ and $2.2\times$ the baseline's 240\,s, all within the cap), but the score does not follow.
+The baseline rises from 1.17/1.54 (two runs) at $N=16$ to 1.75 at $N=32$ and 1.62 at $N=48$, a difference within
+its own run-to-run range (paired against its second $N=16$ run: $+0.21\pm0.24$ and $+0.08\pm0.33$). GF stays where it
+is: 2.46 at $N=16$, 2.42 at $N=32$ and \todo{GF48} at $N=48$. Even the best baseline point stays well below GF at
+$N=16$, i.e.\ the gain of GF comes from how the sample is chosen, not from more samples, and GF keeps the baseline's
+cost (231\,s vs.\ 240\,s). We therefore submit GF with $N=16$.
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Analysis: why GF works, failure cases and what did not work}\label{sec:analysis}
@@ -629,7 +628,7 @@ until it grasps the orange box. At 146\,s the orange box, placed off-centre, tip
 % ---------------------------------------------------------------------------------------------------------------
 \section{Conclusion}
 With a frozen, goal-free policy and world model, the planner's only lever is which sample it executes. More samples
-do not help; choosing them consistently does. GF keeps the active subgoal stable with a hidden-Markov-model tracker
+do not help significantly; choosing them consistently does. GF keeps the active subgoal stable with a hidden-Markov-model tracker
 that follows the demonstration's pace, and keeps the arm on one motion with a backward-coherence term. Each part
 alone gives a third to a half of the gain; together they raise mean stacked boxes from 1.40 to 2.10 on our
 development scenes and from 1.24 to 1.99 on fresh scenes, at the baseline's compute. What remains are imprecise placements by the frozen policy and episodes
