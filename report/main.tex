@@ -483,12 +483,12 @@ way. Our gains therefore come from better scoring, tracking and commitment, not 
 subgoal, distances to all subgoals, every candidate's imagined latents, actions and scores) and, separately, the
 simulator's box state as ground truth for analysis only.
 
-\paragraph{Why R fails and the HMM helps: flicker.} R does not help over three seeds although it was designed to
+\paragraph{Why R fails and the HMM tracker (G) helps: flicker.} R does not help over three seeds although it was designed to
 get the tracker unstuck. Closed-loop traces show why (Table~\ref{tab:flicker}): R changes the active subgoal about
 16 times per minute, and 12 of those are flickers back to a subgoal it had just left, so whatever it gains by
 getting unstuck it loses by jumping to wrong subgoals. The arm follows the tracker: consecutive executed blocks
-differ 1.6$\times$ as much as the baseline's. The HMM tracker switches 5.5 times per minute and almost never
-flickers. A plausible reason, by construction rather than measured: its transition prior favours staying on the
+differ 1.6$\times$ as much as the baseline's. The HMM tracker of G switches 5.5 times per minute and almost never
+flickers. We believe it is because its transition prior favours staying on the
 current subgoal (probability $\approx0.92$ per decision, vs.\ $1/16$ forward) and makes backward moves unlikely
 ($0.01$), so a switch, and
 especially a switch back, needs a large likelihood ratio, whereas R's rule acts on a single decision's distances. In an
