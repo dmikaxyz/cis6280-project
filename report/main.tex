@@ -41,11 +41,12 @@ modes (box A vs.\ box B) because every decision re-chooses among fresh samples. 
 we test one remedy per failure mode and arrive at planner \textbf{GF}: a hidden-Markov-model tracker that follows the
 demonstration's pace, a displacement score invariant to such offsets, and backward coherence, which prefers
 candidates that continue the previously executed plan. Over three sample seeds on our development scenes GF raises
-mean stacked boxes from 1.40 to 2.10 ($+0.70\pm0.15$, paired) at the baseline's compute. The ablation shows that its
+mean stacked boxes from 1.40 to 2.10 ($+0.70\pm0.15$, paired) at the baseline's compute, and on 24 fresh scenes
+not used during development from 1.24 to 1.99 ($+0.75\pm0.14$). The ablation shows that its
 two main parts are complementary: the HMM tracker alone gives $+0.24\pm0.14$, commitment with a heuristic tracker
 $+0.33\pm0.12$ (confirmed on fresh scenes, $+0.47\pm0.12$), and the heuristic re-localization does not help
 ($+0.01\pm0.13$), because it makes the active subgoal flicker. More candidates per decision do not help.
-\todo{add GF fresh-scene and official 300-scene numbers.}
+\todo{add official 300-scene numbers.}
 \end{abstract}
 
 % ---------------------------------------------------------------------------------------------------------------
@@ -361,7 +362,7 @@ F        & D + R + coherence              & 1.88 & 1.50 & 1.79 & 1.72 & $+0.33\p
 \multicolumn{7}{l}{\emph{Fresh scenes 25--48, 72 episodes}} \\
 baseline & course planner                 & 1.17 & 1.25 & 1.29 & 1.24 & -- \\
 F        & D + R + coherence              & 1.71 & 1.58 & 1.83 & 1.71 & $+0.47\pm0.12$ \\
-GF       & D + HMM tracker + coherence    & \todo{} & & & & \\
+\textbf{GF} & \textbf{D + HMM tracker + coherence} & 1.62 & 2.25 & 2.08 & \textbf{1.99} & $\mathbf{+0.75\pm0.14}$ \\
 \bottomrule
 \end{tabular}
 \caption{Confirmation over sample seeds 0, 2, 3. $\Delta$ is the mean paired difference per episode to the baseline
@@ -374,7 +375,9 @@ runs (1.17 and 1.54); repeated runs of an episode are averaged before pairing. C
 \paragraph{Findings.}
 \begin{itemize}[nosep]
 \item \textbf{GF is the best planner.} It reaches 2.10 boxes over three seeds, $+0.70\pm0.15$ over the baseline
-      (4.7 standard errors), the best result on every seed, at the baseline's compute. \todo{fresh scenes.}
+      (4.7 standard errors), the best result on every seed, at the baseline's compute. On the 24 fresh scenes it
+      reaches 1.99 vs.\ 1.24, $+0.75\pm0.14$ (5.4 standard errors), ahead of F ($+0.47\pm0.12$) on two of three
+      seeds and on the mean, so the gain is not an artefact of developing on the first 24 scenes.
 \item \textbf{Tracking and commitment are complementary.} Read along the development order: D with the heuristic
       tracker (DR) is level with the baseline ($+0.01\pm0.13$); adding commitment (F) gives $+0.33\pm0.12$;
       replacing R by the HMM tracker without commitment (G) gives $+0.24\pm0.14$; both together (GF) give
@@ -622,10 +625,10 @@ With a frozen, goal-free policy and world model, the planner's only lever is whi
 do not help; choosing them consistently does. GF keeps the active subgoal stable with a hidden-Markov-model tracker
 that follows the demonstration's pace, and keeps the arm on one motion with a backward-coherence term. Each part
 alone gives a third to a half of the gain; together they raise mean stacked boxes from 1.40 to 2.10 on our
-development scenes at the baseline's compute. What remains are imprecise placements by the frozen policy and episodes
+development scenes and from 1.24 to 1.99 on fresh scenes, at the baseline's compute. What remains are imprecise placements by the frozen policy and episodes
 whose box order departs from the demonstration, so that its subgoal images no longer describe the scene; the
 second is a natural target for future work, e.g.\ matching subgoals by which box they move rather than by their
-position in the script. \todo{fresh-scene and official numbers.}
+position in the script. \todo{official numbers.}
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Related work}
