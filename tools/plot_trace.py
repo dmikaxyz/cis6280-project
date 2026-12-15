@@ -26,7 +26,7 @@ for ax, path in zip(axes[:, 0], a.traces):
     t = json.loads(path.read_text())
     d = t["decisions"]
     sec = np.array([x["t"] for x in d]) * 0.5
-    ax.step(sec, [x["index"] for x in d], where="post", color="#3b6ea8", lw=1.2, label="active subgoal")
+    ax.step(sec, [x["index"] for x in d], where="post", color="#3b6ea8", lw=1.2, label="subgoal the planner steers towards")
     ax.set_ylabel("subgoal", color="#3b6ea8")
     if t["result"].get("goals"):
         ax.set_ylim(-0.5, t["result"]["goals"] - 0.5)  # same scale in every panel: all subgoals of the scene
@@ -38,9 +38,13 @@ for ax, path in zip(axes[:, 0], a.traces):
             ax2 = ax.twinx()
             ax2.step(np.arange(len(placed)) / 10, placed, where="post", color="#c0504d", lw=1.4,
                      label="boxes stacked (simulator)")
-            ax2.set_ylim(-0.2, 4.2)
+            ax2.set_ylim(-0.4, 4.2)  # red zero sits a little above blue zero so the lines do not overlap
             ax2.set_yticks(range(5))
             ax2.set_ylabel("boxes", color="#c0504d")
+            if ax is axes[0, 0]:
+                h1, l1 = ax.get_legend_handles_labels()
+                h2, l2 = ax2.get_legend_handles_labels()
+                ax2.legend(h1 + h2, l1 + l2, loc="upper left", fontsize=8, frameon=False)
     name = path.name.split("_", 1)[1].split(".")[0]
     n = t["result"]["max_placed"]
     ax.set_title(f"{name}: scene {path.name.split('_')[0]}, peak {n} box{'' if n == 1 else 'es'} stacked", fontsize=9,

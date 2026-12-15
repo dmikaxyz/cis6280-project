@@ -479,24 +479,18 @@ way. Our gains therefore come from better scoring, tracking and commitment, not 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Analysis: failure cases and what did not work}\label{sec:analysis}
 
-\paragraph{Tools.} \texttt{tools/render.py} replays an episode with videos and a per-decision trace (active subgoal,
-distances to all subgoals, every candidate's imagined latents, actions and scores) and, separately, the simulator's
-box state as ground truth for analysis. \texttt{tools/analyze\_tracking.py} replays any tracker offline on the
-recorded latents and compares it with the demonstration's stage (from the steps at which the script placed each box).
+\paragraph{Tools.} \texttt{tools/render.py} replays an episode with a video and a per-decision trace (active
+subgoal, distances to all subgoals, every candidate's imagined latents, actions and scores) and, separately, the
+simulator's box state as ground truth for analysis only.
 
-\paragraph{Tracking errors.} On 8 traced episodes the forward-only tracker is on the correct demo stage 93\% of the
-time, R with window $[-2,+3]$ only 62\% (ahead of reality 36\% of the time, 26 jumps per episode, mostly a flicker
-loop between the $\tau$ rule and backward jumps). This explains why R does not help over three seeds: whatever it
-gains by getting unstuck it loses by flickering to wrong subgoals. Narrowing its window to $\pm1$ (DR11) is more
-accurate offline (82\%) but gets stuck again. The HMM tracker is not more often on the demonstration's stage in
-this offline replay (50\%), yet it is the only tracker that helps in closed loop (Table~\ref{tab:confirm}). Being
-exactly on stage is therefore a poor proxy for success; what seems to matter is that the active subgoal does not
-flicker, since a jump of the HMM needs consistent evidence over several decisions against the demonstration's pace.
-Closed-loop traces confirm this (Table~\ref{tab:flicker}): R changes the active subgoal about 16 times per minute,
-and 12 of those are flickers back to a subgoal it had just left; the HMM tracker switches 5.5 times per minute and
-almost never flickers, close to the baseline's monotone $\tau$ rule. The executed actions follow the tracker: with R,
-consecutive executed blocks differ about 1.7$\times$ as much as with the baseline or the HMM, i.e.\ the arm is
-repeatedly redirected.
+\paragraph{Why R fails and the HMM helps: flicker.} R does not help over three seeds although it was designed to
+get the tracker unstuck. Closed-loop traces show why (Table~\ref{tab:flicker}): R changes the active subgoal about
+16 times per minute, and 12 of those are flickers back to a subgoal it had just left, so whatever it gains by
+getting unstuck it loses by jumping to wrong subgoals. The arm follows the tracker: consecutive executed blocks
+differ 1.6$\times$ as much as the baseline's. The HMM tracker switches 5.5 times per minute and almost never
+flickers, because a jump needs consistent evidence over several decisions against the demonstration's pace. In an
+offline replay on recorded latents (\texttt{tools/analyze\_tracking.py}) it was not more often on the
+demonstration's true stage than R; for closed-loop success, not flickering matters more than being exactly on stage.
 
 \paragraph{Commitment absorbs tracker noise.} F uses the same flickering tracker R (it flickers even more often, 18
 times per minute), yet its consecutive executed blocks differ 2.7$\times$ \emph{less} than the baseline's
@@ -549,11 +543,11 @@ test-time planning alone can achieve. \todo{add GF traces; add a short look at 2
 \begin{figure}[h]
 \centering
 \includegraphics[width=0.85\linewidth]{figures/trace_100183.pdf}
-\caption{One development episode (scene 100183, sample seed 0) under three planners: the active subgoal per decision
-(blue) and the number of boxes stacked according to the simulator (red, analysis only). The baseline's forward-only
-tracker stalls on subgoal 1 and places nothing; DR stays near the start, flickering forward and back, until late;
-F, with the same tracker plus commitment, progresses through the subgoals despite its flicker and stacks two boxes,
-which are knocked off again after about 105\,s and 120\,s (a remaining failure mode). Made with
+\caption{One development episode (scene 100183, sample seed 0), baseline vs.\ F. Blue: the demonstration subgoal
+the planner is steering towards at each decision; red: boxes actually stacked according to the simulator (analysis
+only, never seen by the planner). The baseline's forward-only tracker stalls on subgoal 1 and stacks nothing. F
+progresses through the subgoals despite small flickers of its tracker R and stacks two boxes, which are knocked off
+again after about 105\,s and 120\,s, a remaining failure mode; the score counts the peak (2). Made with
 \texttt{tools/plot\_trace.py}.}
 \label{fig:trace}
 \end{figure}
