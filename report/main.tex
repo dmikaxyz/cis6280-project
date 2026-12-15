@@ -346,8 +346,8 @@ Preset & Components & \multicolumn{3}{c}{Mean boxes per seed} & Mean & $\Delta$ 
 baseline & course planner                 & 1.35$^\ast$ & 1.33 & 1.50 & 1.40 & -- \\
 DR       & D + R                          & 1.62 & 1.12 & 1.46 & 1.40 & $+0.01\pm0.13$ \\
 G        & D + HMM tracker                & 1.62 & 1.71 & 1.58 & 1.64 & $+0.24\pm0.14$ \\
-\textbf{F} & \textbf{D + R + coherence}   & 1.88 & 1.50 & 1.79 & \textbf{1.72} & $\mathbf{+0.33\pm0.12}$ \\
-GF       & D + HMM tracker + coherence    & 2.46 & 1.92 & \todo{} & & \\
+F        & D + R + coherence              & 1.88 & 1.50 & 1.79 & 1.72 & $+0.33\pm0.12$ \\
+\textbf{GF} & \textbf{D + HMM tracker + coherence} & 2.46 & 1.92 & 1.92 & \textbf{2.10} & $\mathbf{+0.70\pm0.15}$ \\
 \midrule
 \multicolumn{7}{l}{\emph{Fresh scenes 25--48, 72 episodes}} \\
 baseline & course planner                 & 1.17 & 1.25 & 1.29 & 1.24 & -- \\
@@ -372,8 +372,9 @@ runs (1.17 and 1.54); repeated runs of an episode are averaged before pairing. C
       ($+0.01\pm0.13$). Its large lead on seed 0 during screening (1.62 vs.\ 1.17) was within the run-to-run noise.
 \item \textbf{The probabilistic tracker does.} With the same displacement score, replacing R by the HMM tracker
       (G) gives $+0.24\pm0.14$, so tracking matters when it is robust to single misleading frames.
-\item \textbf{Combining the two helpful components.} GF (HMM tracker + commitment, no R) reaches 2.46 boxes on
-      seed 0, the highest screening result by far. \todo{seeds 2, 3 and the fresh scenes decide whether this holds.}
+\item \textbf{Combining the two helpful components.} GF (HMM tracker + commitment, no R) reaches 2.10 boxes over
+      three seeds, $+0.70\pm0.15$ over the baseline, more than twice F's gain and better than F on every seed.
+      \todo{fresh scenes.}
 \end{itemize}
 
 \paragraph{Screening.} Table~\ref{tab:ablation} lists every variant from the screening stage. Its $\Delta$ is paired
