@@ -25,6 +25,8 @@ ap.add_argument("paths", nargs="+")
 ap.add_argument("--families", nargs="+", required=True, help="LABEL:name16,name32,name48")
 ap.add_argument("--cap", type=float, help="3x the baseline's agent_s (vertical line)")
 ap.add_argument("--out", type=Path, required=True)
+ap.add_argument("--skip-timing", nargs="*", default=["results/dev/legacy/baseline.s0.json"],
+                help="reports whose agent_s is not comparable (scores still count)")
 a = ap.parse_args()
 
 boxes, secs = defaultdict(list), defaultdict(list)
@@ -38,8 +40,7 @@ for p in map(Path, a.paths):
             continue
         n = name_of(r["config"])
         boxes[n] += [e["max_placed"] for e in r["episodes"]]
-        log = f.parent / "run.log"  # timing only from runs whose log records 12 workers (same load as the cap)
-        if log.exists() and "WORKERS=12" in log.read_text():
+        if str(f) not in a.skip_timing:  # e.g. the first baseline run, timed with 28 workers sharing the GPU
             secs[n] += [e["agent_s"] for e in r["episodes"]]
 
 fig, ax = plt.subplots(figsize=(5.5, 3.4))
