@@ -177,8 +177,6 @@ To measure what each component contributes we evaluate the following configurati
 \item \textbf{DR} = D + R: the displacement score with the heuristic tracker.
 \item \textbf{G} = D + HMM tracker, without commitment.
 \item \textbf{F} = D + R + coherence: commitment with the heuristic tracker, $c_{\text{base}}=c_D$ under R.
-\item \textbf{K} = coherence only: the baseline's endpoint score $\norm{\zh^{(i)}_H-g_m}^2$ as $c_{\text{base}}$ and
-  the baseline's $\tau$ rule, to measure commitment without D and without a new tracker.
 \end{itemize}
 Development order: we built D and R first (DR), then tried commitment (F) and the HMM tracker (G) as two separate
 fixes on top of D, and finally combined the two that helped (GF).
@@ -276,7 +274,6 @@ R   & baseline score, R tracker & back 2, ahead 3, margin 0.7, patience 4 \\
 DR  & D + R & as above \\
 F   & D + R + coherence & $\lambda=0.5$, $k=4$ \\
 G   & D + HMM tracker & $T=0.5$, $p_{+1}=1/16$, $p_{+2}=0.005$, $p_{-1}=0.01$ \\
-K   & baseline + coherence & $\lambda=0.5$, $k=4$ \\
 \textbf{GF (final)} & \textbf{D + HMM tracker + coherence} & as G and F \\
 \bottomrule
 \end{tabular}
@@ -364,7 +361,6 @@ F        & D + R + coherence              & 1.88 & 1.50 & 1.79 & 1.72 & $+0.33\p
 \multicolumn{7}{l}{\emph{Fresh scenes 25--48, 72 episodes}} \\
 baseline & course planner                 & 1.17 & 1.25 & 1.29 & 1.24 & -- \\
 F        & D + R + coherence              & 1.71 & 1.58 & 1.83 & 1.71 & $+0.47\pm0.12$ \\
-K        & coherence only                 & \todo{} & & & & \\
 GF       & D + HMM tracker + coherence    & \todo{} & & & & \\
 \bottomrule
 \end{tabular}
@@ -387,8 +383,7 @@ runs (1.17 and 1.54); repeated runs of an episode are averaged before pairing. C
       leaves open.
 \item \textbf{The gain from commitment holds on new scenes.} On the 24 fresh scenes, F (commitment on top of DR,
       which alone does not help) gains $+0.47\pm0.12$ over the baseline (1.24 $\to$ 1.71), more than on the
-      development scenes. \todo{K (commitment alone, without D and the
-      new tracker).}
+      development scenes.
 \item \textbf{Heuristic re-localization does not help on its own.} DR's large lead on seed 0 during screening (1.62
       vs.\ 1.17) was within the run-to-run noise; over three seeds R gets the tracker unstuck but loses the gain by
       flickering between subgoals (\S\ref{sec:analysis}).
@@ -573,8 +568,7 @@ cleaner offset-corrected target E is no better (1.33 like D; 1.04 with R). Our r
 the binding problem: as long as the planner keeps switching between modes, a better target for each single
 decision does not translate into progress, which is what the commitment term addresses. D stays part of GF because
 all our trackers and the commitment term were developed on top of it; we did not run GF with the baseline's
-endpoint score, so its contribution inside GF is not isolated (K measures commitment without D and without the new
-tracker).
+endpoint score, so its contribution inside GF is not isolated.
 
 \paragraph{Remaining failure modes.} The simulator's box state, recorded for analysis only, shows where episodes
 are still lost physically (\texttt{tools/failure\_stats.py}; 20 traced episodes, 4 per planner):
