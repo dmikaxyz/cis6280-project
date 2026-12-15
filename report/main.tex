@@ -502,7 +502,9 @@ switches themselves; but with about 24 switches per minute out of 120 decisions 
 decisions, and there it keeps the arm on its current motion instead of re-choosing among fresh samples. Our
 interpretation is that this between-switch dithering, not the switches, is what costs the baseline and DR most,
 which would explain why F gains despite R's flicker; it also suggests combining commitment with a stable tracker
-(GF), where the term is skipped less often.
+(GF), where the term is skipped less often. GF shows both properties at once: it switches and flickers as rarely as
+G (0.25 flickers per minute) and has the smallest block change of all planners (0.27), with the highest peak on
+these four episodes (2.25 boxes, including one full stack of four).
 
 \begin{table}[h]
 \centering\small
@@ -514,7 +516,7 @@ baseline & 2.5  & 0.0 & 0.0  & 1.00 & 1.75 \\
 DR       & 15.7 & 6.9 & 12.0 & 1.64 & 1.25 \\
 G        & 5.5  & 1.1 & 0.3  & 0.94 & 1.75 \\
 F        & 23.9 & 10.4 & 18.3 & 0.37 & 2.00 \\
-GF       & \todo{} & & & & \\
+GF       & 6.9  & 1.3 & 0.25 & 0.27 & 2.25 \\
 \bottomrule
 \end{tabular}
 \caption{Tracking and commitment in closed loop: 4 traced development episodes per planner (scenes 100035, 100072,
