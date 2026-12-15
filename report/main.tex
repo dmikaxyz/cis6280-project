@@ -582,7 +582,10 @@ action chunking and temporal ensembling are from ACT~\citep{zhao2023act}.
 
 \paragraph{Code.} \url{https://github.com/dmikaxyz/cis6280-project}, frozen at commit \todo{hash}. Every number
 comes from \texttt{bash tools/eval.sh <dev|official> <PRESETS>}; each run folder holds the \texttt{evaluate.py}
-JSON reports, \texttt{params.json} and the run log. Tables are produced by \texttt{python tools/summarize.py}.
+JSON reports, \texttt{params.json} and the run log. Tables are produced by \texttt{python tools/summarize.py} and
+\texttt{tools/confirm\_table.py}; Fig.~\ref{fig:compute} by \texttt{tools/plot\_compute.py}; the traced episodes of
+\S\ref{sec:analysis} by \texttt{tools/render.py} (videos as release assets), analysed with
+\texttt{tools/trace\_stats.py}, \texttt{tools/failure\_stats.py} and \texttt{tools/plot\_trace.py}.
 
 \paragraph{AI-use statement.} \todo{edit to match what you did.} We used Claude Code (Anthropic) as a coding
 assistant for implementing planner variants and analysis tools, running and monitoring experiments on the VM,
