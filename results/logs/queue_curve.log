@@ -1,0 +1,16 @@
+Terminated
+removed curve waiter 95197
+removed waiters 97401 (curve) and 97375 (GF seeds 0 2 3): GF now seed 0 only
+removed curve waiter 97815: curve moved to after the freeze
+removed n32/n48 waiter 106597; requeued after GF and K
+reordered: GF dev s2/s3 first, then GF fresh, then n32/n48; K moved to after the freeze (waiters 112768 112932 112942 112958 removed)
+# 2026-12-15T02:22:44+00:00 eval.sh dev n32 n48 START=100000 SCENES=24 SEEDS=0 WORKERS=12 commit=f216667
+{"policy": "checkpoints/policy/df-smwm-c1-sigma04/policy.pt", "config": {"candidates": 32, "generate": 16, "execute": 1, "tau": 0.25}, "sample_seed": 0, "episodes": 24, "success": 0.0, "reached": {"placed>=1": 1.0, "placed>=2": 0.5416666666666666, "placed>=3": 0.20833333333333334, "placed>=4": 0.0}, "max_placed_hist": {"1": 11, "2": 8, "3": 5}, "grasped": 1.0, "lifted": 1.0, "mean_steps_success": null, "ground_fall_episodes": 0.0, "mean_max_placed": 1.75, "wall_s": 824.0}
+{"policy": "checkpoints/policy/df-smwm-c1-sigma04/policy.pt", "config": {"candidates": 48, "generate": 16, "execute": 1, "tau": 0.25}, "sample_seed": 0, "episodes": 24, "success": 0.041666666666666664, "reached": {"placed>=1": 0.7916666666666666, "placed>=2": 0.5, "placed>=3": 0.25, "placed>=4": 0.08333333333333333}, "max_placed_hist": {"0": 5, "1": 7, "2": 6, "3": 4, "4": 2}, "grasped": 0.9583333333333334, "lifted": 0.8333333333333334, "mean_steps_success": 1562.0, "ground_fall_episodes": 0.0, "mean_max_placed": 1.625, "wall_s": 1122.7}
+df-smwm-c1-sigma04.policy.goal.candidates32_execute1_generat...  ->  results/dev/20261215-022244_n32_n48/n32.s0.json
+df-smwm-c1-sigma04.policy.goal.candidates48_execute1_generat...  ->  results/dev/20261215-022244_n32_n48/n48.s0.json
+# 2026-12-15T02:55:26+00:00 eval.sh dev GF32 GF48 START=100000 SCENES=24 SEEDS=0 WORKERS=12 commit=874e4fd
+{"policy": "checkpoints/policy/df-smwm-c1-sigma04/policy.pt", "config": {"agent": "planners.presets:GF", "candidates": 32, "generate": 16, "execute": 1}, "sample_seed": 0, "episodes": 24, "success": 0.08333333333333333, "reached": {"placed>=1": 0.9583333333333334, "placed>=2": 0.75, "placed>=3": 0.5833333333333334, "placed>=4": 0.125}, "max_placed_hist": {"0": 1, "1": 5, "2": 4, "3": 11, "4": 3}, "grasped": 1.0, "lifted": 1.0, "mean_steps_success": 1472.0, "ground_fall_episodes": 0.041666666666666664, "mean_max_placed": 2.4166666666666665, "wall_s": 820.2}
+{"policy": "checkpoints/policy/df-smwm-c1-sigma04/policy.pt", "config": {"agent": "planners.presets:GF", "candidates": 48, "generate": 16, "execute": 1}, "sample_seed": 0, "episodes": 24, "success": 0.08333333333333333, "reached": {"placed>=1": 0.9583333333333334, "placed>=2": 0.6666666666666666, "placed>=3": 0.25, "placed>=4": 0.125}, "max_placed_hist": {"0": 1, "1": 7, "2": 10, "3": 3, "4": 3}, "grasped": 1.0, "lifted": 0.9583333333333334, "mean_steps_success": 1511.5, "ground_fall_episodes": 0.08333333333333333, "mean_max_placed": 2.0, "wall_s": 1116.1}
+df-smwm-c1-sigma04.policy.goal.agentplanners.presets:GF_cand...  ->  results/dev/20261215-025526_GF32_GF48/GF32.s0.json
+df-smwm-c1-sigma04.policy.goal.agentplanners.presets:GF_cand...  ->  results/dev/20261215-025526_GF32_GF48/GF48.s0.json

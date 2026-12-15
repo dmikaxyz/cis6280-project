@@ -1,0 +1,21 @@
+# 2026-12-15T00:42:43+00:00 render.py --scenes 100035 100072 100137 100183 --configs baseline DR G F --workers 4 --out results/videos
+results/videos/100035_baseline.mp4  placed 2  first placement step 244  subgoal 11/18
+results/videos/100072_baseline.mp4  placed 2  first placement step 373  subgoal 7/19
+results/videos/100137_baseline.mp4  placed 3  first placement step 252  subgoal 11/18
+results/videos/100183_baseline.mp4  placed 0  first placement step None  subgoal 1/19
+results/videos/100035_DR.mp4  placed 3  first placement step 255  subgoal 16/18
+results/videos/100072_DR.mp4  placed 1  first placement step 387  subgoal 4/19
+results/videos/100137_DR.mp4  placed 1  first placement step 262  subgoal 8/18
+results/videos/100183_DR.mp4  placed 0  first placement step None  subgoal 4/19
+results/videos/100035_G.mp4  placed 3  first placement step 253  subgoal 16/18
+results/videos/100072_G.mp4  placed 2  first placement step 423  subgoal 14/19
+results/videos/100137_G.mp4  placed 2  first placement step 251  subgoal 5/18
+results/videos/100183_G.mp4  placed 0  first placement step None  subgoal 8/19
+results/videos/100035_F.mp4  placed 3  first placement step 263  subgoal 12/18
+results/videos/100072_F.mp4  placed 1  first placement step 358  subgoal 11/19
+results/videos/100137_F.mp4  placed 2  first placement step 260  subgoal 8/18
+results/videos/100183_F.mp4  placed 2  first placement step 322  subgoal 11/19
+results/videos/100035_GF.mp4  placed 4  first placement step 256  subgoal 17/18
+results/videos/100072_GF.mp4  placed 2  first placement step 339  subgoal 14/19
+results/videos/100137_GF.mp4  placed 1  first placement step 257  subgoal 9/18
+results/videos/100183_GF.mp4  placed 2  first placement step 342  subgoal 4/19

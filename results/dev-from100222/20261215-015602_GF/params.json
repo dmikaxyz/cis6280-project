@@ -1,0 +1,24 @@
+{
+ "mode": "dev",
+ "scenes": 24,
+ "sample_seeds": [
+  0,
+  2,
+  3
+ ],
+ "start_seed": 100222,
+ "commit": "7a9fe832ff0780046fb8fa267b40c5fda7395104",
+ "planners": {
+  "GF": {
+   "base": "coherence.GF",
+   "tau": 0.25,
+   "alpha": 0.5,
+   "coh": 0.5,
+   "coh_k": 4,
+   "temp": 0.5,
+   "p_fwd": 0.0625,
+   "p_skip": 0.005,
+   "p_back": 0.01
+  }
+ }
+}

@@ -1,0 +1,13 @@
+2026-12-14T21:56:25+00:00 results/dev/20261214-212010_F_H_G_HE_DR11s_DRd_DR11sd has 4 reports: stopping evaluate 84810 and its workers
+df-smwm-c1-sigma04.policy.goal.agentplanners.presets:F_candi...  ->  results/dev/20261214-212010_F_H_G_HE_DR11s_DRd_DR11sd/F.s0.json
+df-smwm-c1-sigma04.policy.goal.agentplanners.presets:G_candi...  ->  results/dev/20261214-212010_F_H_G_HE_DR11s_DRd_DR11sd/G.s0.json
+df-smwm-c1-sigma04.policy.goal.agentplanners.presets:HE_cand...  ->  results/dev/20261214-212010_F_H_G_HE_DR11s_DRd_DR11sd/HE.s0.json
+df-smwm-c1-sigma04.policy.goal.agentplanners.presets:H_candi...  ->  results/dev/20261214-212010_F_H_G_HE_DR11s_DRd_DR11sd/H.s0.json
+removed duplicate watcher 113368 (112766 was alive)
+2026-12-15T01:38:04+00:00 results/dev-from100222/20261215-003713_baseline_F_K has 6 reports: stopping evaluate 110748 and its workers
+df-smwm-c1-sigma04.policy.goal.agentplanners.presets:F_candi...  ->  results/dev-from100222/20261215-003713_baseline_F_K/F.s0.json
+df-smwm-c1-sigma04.policy.goal.agentplanners.presets:F_candi...  ->  results/dev-from100222/20261215-003713_baseline_F_K/F.s2.json
+df-smwm-c1-sigma04.policy.goal.agentplanners.presets:F_candi...  ->  results/dev-from100222/20261215-003713_baseline_F_K/F.s3.json
+df-smwm-c1-sigma04.policy.goal.candidates16_execute1_generat...  ->  results/dev-from100222/20261215-003713_baseline_F_K/baseline.s0.json
+df-smwm-c1-sigma04.policy.goal.candidates16_execute1_generat...  ->  results/dev-from100222/20261215-003713_baseline_F_K/baseline.s2.json
+df-smwm-c1-sigma04.policy.goal.candidates16_execute1_generat...  ->  results/dev-from100222/20261215-003713_baseline_F_K/baseline.s3.json

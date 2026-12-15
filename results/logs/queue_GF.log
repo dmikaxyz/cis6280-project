@@ -1,0 +1,4 @@
+removed waiters 97401 (curve) and 97375 (GF seeds 0 2 3): GF now seed 0 only
+# 2026-12-15T00:28:13+00:00 eval.sh dev GF START=100000 SCENES=24 SEEDS=0 WORKERS=12 commit=8981933
+{"policy": "checkpoints/policy/df-smwm-c1-sigma04/policy.pt", "config": {"agent": "planners.presets:GF", "candidates": 16, "generate": 16, "execute": 1}, "sample_seed": 0, "episodes": 24, "success": 0.16666666666666666, "reached": {"placed>=1": 0.9583333333333334, "placed>=2": 0.7916666666666666, "placed>=3": 0.5416666666666666, "placed>=4": 0.16666666666666666}, "max_placed_hist": {"0": 1, "1": 4, "2": 6, "3": 9, "4": 4}, "grasped": 1.0, "lifted": 1.0, "mean_steps_success": 1575.0, "ground_fall_episodes": 0.0, "mean_max_placed": 2.4583333333333335, "wall_s": 529.2}
+df-smwm-c1-sigma04.policy.goal.agentplanners.presets:GF_cand...  ->  results/dev/20261215-002813_GF/GF.s0.json

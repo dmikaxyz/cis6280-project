@@ -1,0 +1,13 @@
+{
+ "mode": "dev",
+ "scenes": 24,
+ "sample_seeds": [
+  0
+ ],
+ "start_seed": 100000,
+ "commit": "f216667e96e01f56196f03c70f4a9afb8d575f22",
+ "planners": {
+  "n32": "see tools/eval.sh",
+  "n48": "see tools/eval.sh"
+ }
+}

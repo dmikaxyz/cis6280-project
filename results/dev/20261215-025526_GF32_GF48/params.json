@@ -1,0 +1,13 @@
+{
+ "mode": "dev",
+ "scenes": 24,
+ "sample_seeds": [
+  0
+ ],
+ "start_seed": 100000,
+ "commit": "874e4fda6d901e75edc6a2af5ac9b8caa1bdd1e0",
+ "planners": {
+  "GF32": "see tools/eval.sh",
+  "GF48": "see tools/eval.sh"
+ }
+}

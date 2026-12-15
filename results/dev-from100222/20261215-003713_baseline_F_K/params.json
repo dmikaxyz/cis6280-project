@@ -1,0 +1,31 @@
+{
+ "mode": "dev",
+ "scenes": 24,
+ "sample_seeds": [
+  0,
+  2,
+  3
+ ],
+ "start_seed": 100222,
+ "commit": "60c77d3e76b5923b37b8c6c75c804ab99d5700fc",
+ "planners": {
+  "baseline": "see tools/eval.sh",
+  "F": {
+   "base": "coherence.F",
+   "tau": 0.25,
+   "alpha": 0.5,
+   "coh": 0.5,
+   "coh_k": 4,
+   "back": 2,
+   "ahead": 3,
+   "margin": 0.7,
+   "patience": 4
+  },
+  "K": {
+   "base": "coherence.K",
+   "tau": 0.25,
+   "coh": 0.5,
+   "coh_k": 4
+  }
+ }
+}
