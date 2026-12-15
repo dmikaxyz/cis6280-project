@@ -609,7 +609,7 @@ stalls; the brief second box near 145\,s falls off again immediately.}
 With a frozen, goal-free policy and world model, the planner's only lever is which sample it executes. More samples
 do not help; choosing them consistently does. GF keeps the active subgoal stable with a hidden-Markov-model tracker
 that follows the demonstration's pace, and keeps the arm on one motion with a backward-coherence term. Each part
-alone gives about a third of the gain, together they raise mean stacked boxes from 1.40 to 2.10 on our
+alone gives a third to a half of the gain; together they raise mean stacked boxes from 1.40 to 2.10 on our
 development scenes at the baseline's compute. What remains is mostly physical: lifts that end off the stack and long
 stalls, which a test-time planner can only influence indirectly. \todo{fresh-scene and official numbers.}
 
