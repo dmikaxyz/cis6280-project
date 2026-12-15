@@ -460,7 +460,7 @@ comparable.}
 The only compute knob of the planner is the number of sampled candidates per decision. We run the baseline and
 the final planner GF with $N \in \{16, 32, 48\}$ (everything else fixed) on the development subset (seed 0) and
 plot mean boxes against mean \texttt{agent\_s} per episode (Fig.~\ref{fig:compute}); Table~\ref{tab:compute} also
-lists the runs of DR, F and the adaptive schedule I from development. The 3$\times$ compute cap is marked. These
+lists the runs of DR and the adaptive schedule I from development. The 3$\times$ compute cap is marked. These
 are single seed-0 runs, so each point carries the run-to-run noise of \S\ref{sec:ablation}.
 
 \begin{table}[h]
@@ -473,7 +473,6 @@ Planner & boxes & agent\_s & boxes & agent\_s & boxes & agent\_s \\
 \midrule
 baseline & 1.17 / 1.54 & 240 & 1.75 & 381 & 1.62 & 531 \\
 DR       & 1.62 & 238 & 1.12 & 383 & 1.08 & 539 \\
-F        & 1.88 & 241 & -- & & -- & \\
 \textbf{GF} & 2.46 & 231 & 2.42 & 373 & 2.00 & 524 \\
 \bottomrule
 \end{tabular}
