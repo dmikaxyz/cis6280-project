@@ -46,7 +46,7 @@ not used during development from 1.24 to 1.99 ($+0.75\pm0.14$). The ablation sho
 two main parts are complementary: the HMM tracker alone gives $+0.24\pm0.14$, commitment with a heuristic tracker
 $+0.33\pm0.12$ (confirmed on fresh scenes, $+0.47\pm0.12$), and the heuristic re-localization does not help
 ($+0.01\pm0.13$), because it makes the active subgoal flicker. More candidates per decision do not help.
-\todo{add official 300-scene numbers.}
+\todo{add full test set (300-scene) numbers.}
 \end{abstract}
 
 % ---------------------------------------------------------------------------------------------------------------
@@ -283,9 +283,15 @@ G   & D + HMM tracker & $T=0.5$, $p_{+1}=1/16$, $p_{+2}=0.005$, $p_{-1}=0.01$ \\
 \end{table}
 
 % ---------------------------------------------------------------------------------------------------------------
-\section{Official results}\label{sec:official}
+\section{Full test set results}\label{sec:official}
 
-All 300 validation scenes, sample seeds 0, 2 and 3, the Stage~5 command with our agent key (for the submitted
+As we received access to the VM very late, we were not able to run the full-scope evaluation of the chosen method
+on the full dataset. We plan to run this evaluation after the submission deadline and update the report.
+Nonetheless, we are freezing the code version to the GF variant of the planner, as we believe that it is the best
+planner we developed, as shown throughout the paper, and that it will perform best on the whole set and on the
+held-out set.
+
+The evaluation uses all 300 validation scenes, sample seeds 0, 2 and 3, the Stage~5 command with our agent key (for the submitted
 planner, \texttt{<PRESET>} = \texttt{GF}):
 \par\medskip\noindent\begin{minipage}{\linewidth}  % keeps the command on one page
 \begin{footnotesize}
@@ -315,7 +321,7 @@ Baseline (our run)    & & & & & & & 1.00 \\
 \textbf{Ours (GF)}    & & & & & & & \\
 \bottomrule
 \end{tabular}
-\caption{Official results on the 300 validation scenes, seeds 0, 2, 3 (mean over the three seeds).
+\caption{Full test set results on the 300 validation scenes, seeds 0, 2, 3 (mean over the three seeds).
 Compute ratio = our mean \texttt{agent\_s} per episode / the baseline planner's, both measured on the same
 NVIDIA L4 VM with 12 workers. Course rows are the published numbers.
 \todo{fill our rows and agent\_s; per-seed numbers and confidence interval.}}
@@ -628,7 +634,7 @@ alone gives a third to a half of the gain; together they raise mean stacked boxe
 development scenes and from 1.24 to 1.99 on fresh scenes, at the baseline's compute. What remains are imprecise placements by the frozen policy and episodes
 whose box order departs from the demonstration, so that its subgoal images no longer describe the scene; the
 second is a natural target for future work, e.g.\ matching subgoals by which box they move rather than by their
-position in the script. \todo{official numbers.}
+position in the script. \todo{full test set numbers.}
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Related work}
