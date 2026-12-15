@@ -38,11 +38,14 @@ sequences, imagines each with a frozen latent world model, and executes the one 
 active subgoal image. Traces of its episodes show three failure modes: it loses its place in the demonstration,
 constant offsets between scene and demonstration drown the differences between candidates, and it dithers between
 modes (box A vs.\ box B) because every decision re-chooses among fresh samples. Changing only the test-time planner,
-we test one remedy per failure mode: re-localizing the active subgoal (a heuristic and a hidden-Markov-model tracker),
-a displacement score invariant to such offsets, and backward coherence, which prefers candidates that continue the
-previously chosen plan. Over three sample seeds on our development scenes, commitment is what matters: the full
-planner raises mean stacked boxes from 1.40 to 1.72 ($+0.33\pm0.12$, paired) and the HMM tracker alone gives
-$+0.24\pm0.14$, both at the baseline's compute; more candidates per decision do not help. \todo{add fresh-scene and official 300-scene numbers.}
+we test one remedy per failure mode and arrive at \textbf{GF}: a hidden-Markov-model tracker that follows the
+demonstration's pace, a displacement score invariant to such offsets, and backward coherence, which prefers
+candidates that continue the previously executed plan. Over three sample seeds on our development scenes GF raises
+mean stacked boxes from 1.40 to 2.10 ($+0.70\pm0.15$, paired) at the baseline's compute. The ablation shows that its
+two main parts are complementary: the HMM tracker alone gives $+0.24\pm0.14$, commitment with a heuristic tracker
+$+0.33\pm0.12$ (confirmed on fresh scenes, $+0.47\pm0.12$), and the heuristic re-localization alone nothing
+($+0.01\pm0.13$), because it makes the active subgoal flicker. More candidates per decision do not help.
+\todo{add GF fresh-scene and official 300-scene numbers.}
 \end{abstract}
 
 % ---------------------------------------------------------------------------------------------------------------
@@ -79,8 +82,10 @@ failure modes:
 We hypothesize that the largest gains come not from more samples but from fixing how the sample is chosen, and test
 one remedy per failure mode: (a)~a subgoal tracker that can recover its place, (b)~a score that is invariant to
 offsets the robot cannot remove, and (c)~committing to a chosen mode. Each is a separate component, so each can be
-ablated (\S\ref{sec:ablation}); the result is that (c) carries most of the gain, (a) helps only in its
-probabilistic form, and (b) does not help on its own.
+ablated (\S\ref{sec:ablation}). The outcome: (a) helps only in its probabilistic form (a heuristic re-localization
+gets unstuck but flickers between subgoals), (c) helps even on top of a flickering tracker, and the two are
+complementary, so the final planner GF combines the probabilistic tracker with commitment; (b) is part of GF but
+does not help on its own.
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Method}\label{sec:method}
@@ -97,9 +102,10 @@ Simulator state is recorded \emph{outside} the agent by our analysis tool (\text
 traces, and never reaches the planner.
 
 \paragraph{Overview.} A planner has two parts we change: the \emph{tracker} decides which subgoal is active, the
-\emph{score} ranks the 16 candidates. D (\S\ref{sec:d}) changes the score, R and G (\S\ref{sec:r}, \S\ref{sec:hmm})
-change the tracker, and F (\S\ref{sec:f}) adds a commitment term to the score. Our main planner F combines D, R and
-the commitment term; G is the alternative tracker. Everything else we tried is listed in \S\ref{sec:variants}.
+\emph{score} ranks the 16 candidates. Our final planner \textbf{GF} (\S\ref{sec:gf}) uses three components: the
+displacement score D (\S\ref{sec:d}), the HMM subgoal tracker of G (\S\ref{sec:hmm}), and a backward-coherence term
+for commitment (\S\ref{sec:coh}). The configurations used to ablate them, including the heuristic tracker R, are in
+\S\ref{sec:configs}; everything else we tried is in \S\ref{sec:variants}.
 
 \subsection{D: displacement matching (score)}\label{sec:d}
 The horizon equals the subgoal spacing, so the demonstration tells us how its latent moved over one horizon,
@@ -116,18 +122,8 @@ c_D^{(i)} \;\propto\; \norm{\zh^{(i)}_H - \big(g_m + (1-\alpha)(z - g_{m-1})\big
 the distance to the subgoal shifted by part of the current offset $z-g_{m-1}$. Once the real latent is already within
 $\tau$ of the active subgoal (possible only on the last one, where the tracker cannot advance) we set $\alpha=1$.
 
-\subsection{R: subgoal re-localization (tracking)}\label{sec:r}
-After the baseline's forward rule, R compares the normalized distances
-\begin{equation}
-d_j = \frac{\norm{z-g_j}^2}{\mathrm{gap}_j}, \qquad j \in [m-b,\; m+a],\quad b=2,\; a=3 .
-\end{equation}
-Let $j^\star = \arg\min_j d_j$. If $j^\star\neq m$ and $d_{j^\star} < \mu\, d_m$ ($\mu=0.7$) holds with the same
-$j^\star$ for $P=4$ consecutive decisions, the active subgoal jumps to $m \leftarrow j^\star$. Forward jumps skip
-steps the scene has already passed; backward jumps redo a step after a drop. Cost: a few vector distances per
-decision.
-
-\subsection{G: subgoal tracking as a hidden Markov model (alternative to R)}\label{sec:hmm}
-The $\tau$ rule and R are hand-made heuristics on distances to single subgoals. G replaces both with one
+\subsection{G: subgoal tracking as a hidden Markov model (tracker)}\label{sec:hmm}
+The baseline's $\tau$ rule is a hand-made heuristic on the distance to a single subgoal. G replaces it with a
 probabilistic tracker, inspired by ordered temporal alignment to a demonstration~\citep{kedia2025orca}: it keeps a
 belief over \emph{where in the demonstration} the scene is and updates it every decision by forward
 filtering~\citep{rabiner1989hmm}. The states are $s\in\{0,\dots,M\}$, where $s=0$ is the initial frame and $s=j+1$
@@ -139,38 +135,53 @@ b'(s') \;\propto\; \exp\!\Big(-\frac{\norm{z-\sigma_{s'}}^2}{T\,\gamma_{s'}}\Big
 \end{equation}
 i.e.\ in state $s$ the planner aims for subgoal $g_s$, the next one not yet reached. The transition prior encodes the
 demonstration's pace: $P(s{+}1\mid s)=1/16$ (the demo advances one subgoal per 16 decisions), $P(s{+}2\mid s)=0.005$
-(skip), $P(s{-}1\mid s)=0.01$ (a drop), $P(s\mid s)$ the rest; temperature $T=0.5$. A single misleading frame
-cannot move the belief far, because it has to beat the prior, while consistent evidence moves it within a few
-decisions, and a false advance is undone as soon as earlier states explain the frames better. G uses D's score;
-the update costs one $(M{+}1)\times(M{+}1)$ matrix-vector product per decision.
+(skip), $P(s{-}1\mid s)=0.01$ (a drop), $P(s\mid s)\approx0.92$ the rest; temperature $T=0.5$. The tracker can move
+forward when the scene is ahead of the script and back after a drop, but the prior makes staying the default, so a
+switch has to beat it. The update costs one $(M{+}1)\times(M{+}1)$ matrix-vector product per decision.
 
-\subsection{F: backward coherence (commitment)}\label{sec:f}
-Following bidirectional decoding~\citep{liu2025bid}, F keeps the action blocks $a^{\text{prev}}_{1:H}$ of the
-candidate executed at the previous decision and measures how well each new candidate continues it:
+\subsection{Backward coherence (commitment)}\label{sec:coh}
+Following bidirectional decoding~\citep{liu2025bid}, we keep the action blocks $a^{\text{prev}}_{1:H}$ of the
+candidate executed at the previous decision and measure how well each new candidate continues it:
 \begin{equation}
 \kappa^{(i)} = \frac{1}{kA}\sum_{t=1}^{k} \norm{a^{(i)}_t - a^{\text{prev}}_{t+1}}^2, \qquad k=4,
 \end{equation}
-over normalized actions of dimension $A$. Both terms are made scale-free by their median over candidates:
+over normalized actions of dimension $A$. It is added to a base score $c_{\text{base}}$, both made scale-free by
+their median over candidates:
 \begin{equation}
-c_F^{(i)} = \frac{c_{DR}^{(i)}}{\operatorname{median}_j c_{DR}^{(j)}} + \lambda\,\frac{\kappa^{(i)}}{\operatorname{median}_j \kappa^{(j)}},
+c^{(i)} = \frac{c_{\text{base}}^{(i)}}{\operatorname{median}_j c_{\text{base}}^{(j)}} + \lambda\,\frac{\kappa^{(i)}}{\operatorname{median}_j \kappa^{(j)}},
 \qquad \lambda = 0.5 .
 \end{equation}
 The term is skipped on the first decision and right after the active subgoal changed (the old plan aimed at another
 subgoal). It reuses the already sampled actions, so its compute is negligible.
-To separate commitment from D and R we also run \textbf{K}: the baseline's endpoint score and $\tau$ rule with the
-same coherence term, i.e.\ $c_K^{(i)} = \norm{\zh^{(i)}_H-g_m}^2/\mathrm{median}_j\norm{\zh^{(j)}_H-g_m}^2 +
-\lambda\,\kappa^{(i)}/\mathrm{median}_j\kappa^{(j)}$.
 
-\subsection{GF: HMM tracking with commitment}\label{sec:gf}
-GF combines the two components that helped over three seeds and drops the one that did not: the HMM tracker of G
-(\S\ref{sec:hmm}) chooses the active subgoal, replacing both the $\tau$ rule and R, and candidates are ranked by
-D's score plus the coherence term of F,
+\subsection{GF: the final planner}\label{sec:gf}
+GF tracks the active subgoal $m$ with the HMM of G (replacing the $\tau$ rule) and ranks candidates by D's score
+plus the coherence term:
 \begin{equation}
 c_{GF}^{(i)} = \frac{c_D^{(i)}}{\operatorname{median}_j c_D^{(j)}} + \lambda\,\frac{\kappa^{(i)}}{\operatorname{median}_j \kappa^{(j)}},
-\qquad \lambda = 0.5,\ k=4,
+\qquad \lambda = 0.5,\ k=4 .
 \end{equation}
-with $m$ from the HMM. As in F, the coherence term is skipped whenever the HMM changed the active subgoal since the
-previous decision. Compute is the same as the baseline's.
+It samples exactly as the baseline (16 candidates, 16 blocks, execute 1), so its compute is the baseline's.
+
+\subsection{Ablation configurations}\label{sec:configs}
+To measure what each component contributes we evaluate the following configurations (Table~\ref{tab:presets}).
+\begin{itemize}[leftmargin=*]
+\item \textbf{R, heuristic re-localization (tracker).} Our first tracker, which we developed before G. After the
+  baseline's forward rule, R compares the normalized distances
+  \begin{equation}
+  d_j = \frac{\norm{z-g_j}^2}{\mathrm{gap}_j}, \qquad j \in [m-b,\; m+a],\quad b=2,\; a=3 .
+  \end{equation}
+  Let $j^\star = \arg\min_j d_j$. If $j^\star\neq m$ and $d_{j^\star} < \mu\, d_m$ ($\mu=0.7$) holds with the same
+  $j^\star$ for $P=4$ consecutive decisions, the active subgoal jumps to $m \leftarrow j^\star$. Forward jumps skip
+  steps the scene has already passed; backward jumps redo a step after a drop.
+\item \textbf{DR} = D + R: the displacement score with the heuristic tracker.
+\item \textbf{G} = D + HMM tracker, without commitment.
+\item \textbf{F} = D + R + coherence: commitment with the heuristic tracker, $c_{\text{base}}=c_D$ under R.
+\item \textbf{K} = coherence only: the baseline's endpoint score $\norm{\zh^{(i)}_H-g_m}^2$ as $c_{\text{base}}$ and
+  the baseline's $\tau$ rule, to measure commitment without D and without a new tracker.
+\end{itemize}
+Development order: we built D and R first (DR), then tried commitment (F) and the HMM tracker (G) as two separate
+fixes on top of D, and finally combined the two that helped (GF).
 
 \subsection{All other variants we tried}\label{sec:variants}
 We list every variant we implemented, in the order we tried them, with its exact rule and its development result
@@ -229,7 +240,8 @@ $a^{(i)}_1,\dots,a^{(i)}_H$; $z$ is the current real latent; $m$ the active subg
 \item \textbf{R window.} DR11 restricts R to neighbours, $b=a=1$. CRb0 forbids backward jumps ($b=0$).
   \emph{Result:} DR11 1.38 (vs.\ 1.62), CRb0 1.08 (vs.\ CR's 1.50): CRb0's tracker races ahead (81\% of subgoals
   ``reached'') without stacking.
-\item \textbf{G, HMM tracker} instead of the $\tau$ rule and R: see \S\ref{sec:hmm}.
+\item \textbf{R, heuristic re-localization}, and \textbf{G, HMM tracker} (the tracker of the final planner):
+  see \S\ref{sec:configs} and \S\ref{sec:hmm}.
 \end{itemize}
 
 \paragraph{Alternative distance.}
@@ -241,7 +253,7 @@ $a^{(i)}_1,\dots,a^{(i)}_H$; $z$ is the current real latent; $m$ the active subg
 
 \paragraph{Sampling and compute.}
 \begin{itemize}[leftmargin=*]
-\item \textbf{More candidates}, $N\in\{32,48\}$ for the baseline, DR and F (\S\ref{sec:compute}).
+\item \textbf{More candidates}, $N\in\{32,48\}$ for the baseline, DR and GF (\S\ref{sec:compute}).
   \emph{Result so far:} DR with $N=32$ scores 1.12, below DR with $N=16$ (1.62).
 \item \textbf{I, adaptive candidate count.} $N_t = 48$ if $t<8$ or a new furthest subgoal
   ($m_t > \max_{t'<t} m_{t'}$) was reached in the last 8 decisions, else $N_t = 16$: compute goes where the next box
@@ -265,18 +277,18 @@ DR  & D + R & as above \\
 F   & D + R + coherence & $\lambda=0.5$, $k=4$ \\
 G   & D + HMM tracker & $T=0.5$, $p_{+1}=1/16$, $p_{+2}=0.005$, $p_{-1}=0.01$ \\
 K   & baseline + coherence & $\lambda=0.5$, $k=4$ \\
-GF  & D + HMM tracker + coherence & as G and F \\
-\todo{final} & \todo{} & \todo{} \\
+\textbf{GF (final)} & \textbf{D + HMM tracker + coherence} & as G and F \\
 \bottomrule
 \end{tabular}
-\caption{Main presets. All use $N=16$, $H=16$, execute 1, $\tau=0.25$ unless stated.}
+\caption{Main presets. All use $N=16$, $H=16$, execute 1, $\tau=0.25$ unless stated. GF is the submitted planner.}
 \label{tab:presets}
 \end{table}
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Official results}\label{sec:official}
 
-All 300 validation scenes, sample seeds 0, 2 and 3, the Stage~5 command with our agent key:
+All 300 validation scenes, sample seeds 0, 2 and 3, the Stage~5 command with our agent key (for the submitted
+planner, \texttt{<PRESET>} = \texttt{GF}):
 \par\medskip\noindent\begin{minipage}{\linewidth}  % keeps the command on one page
 \begin{footnotesize}
 \begin{verbatim}
@@ -302,7 +314,7 @@ Planner & $\geq1$ & $\geq2$ & $\geq3$ & 4 & Mean boxes & agent\_s & Ratio \\
 Policy only (course)  & 81.4\% & 35.7\% & 8.6\% & 1.1\% & 1.27 & -- & -- \\
 Planner (course)      & 85.2\% & 41.4\% & 11.8\% & 2.4\% & 1.41 & & 1.00 \\
 Baseline (our run)    & & & & & & & 1.00 \\
-\textbf{Ours}         & & & & & & & \\
+\textbf{Ours (GF)}    & & & & & & & \\
 \bottomrule
 \end{tabular}
 \caption{Official results on the 300 validation scenes, seeds 0, 2, 3 (mean over the three seeds).
@@ -320,10 +332,10 @@ NVIDIA L4 VM with 12 workers. Course rows are the published numbers.
 \item \textbf{Screening}: every variant on the first 24 of the 300 validation scenes
       (\texttt{evaluate.py} with \texttt{-{}-scenes 24}), sample seed 0; $\approx$9 minutes per configuration on one
       L4 with 12 workers (Table~\ref{tab:ablation}).
-\item \textbf{Confirmation}: the promising configurations and the components of the main planner on the same
-      24 scenes with all three sample seeds 0, 2, 3 (Table~\ref{tab:confirm}).
-\item \textbf{Fresh scenes}: the candidates for the final planner on validation scenes 25--48, which were never used
-      during development, with seeds 0, 2, 3 (Table~\ref{tab:confirm}).
+\item \textbf{Confirmation}: the final planner GF and its ablation configurations (\S\ref{sec:configs}) on the
+      same 24 scenes with all three sample seeds 0, 2, 3 (Table~\ref{tab:confirm}).
+\item \textbf{Fresh scenes}: GF, F and the baseline on validation scenes 25--48, which were never used during
+      development, with seeds 0, 2, 3 (Table~\ref{tab:confirm}).
 \end{enumerate}
 All comparisons are paired: every configuration runs on the same scenes and seeds as the baseline, and we report
 the mean difference per episode with its standard error.
@@ -365,16 +377,21 @@ runs (1.17 and 1.54); repeated runs of an episode are averaged before pairing. C
 
 \paragraph{Findings.}
 \begin{itemize}[nosep]
-\item \textbf{Commitment carries the gain.} F is the best configuration on every seed and $+0.33\pm0.12$ boxes
-      above the baseline over 72 paired episodes (2.7 standard errors), at the baseline's compute.
-      \todo{K (coherence alone) and the fresh scenes decide whether D and R add anything to it.}
-\item \textbf{The displacement score with heuristic re-localization does not help.} DR is level with the baseline
-      ($+0.01\pm0.13$). Its large lead on seed 0 during screening (1.62 vs.\ 1.17) was within the run-to-run noise.
-\item \textbf{The probabilistic tracker does.} With the same displacement score, replacing R by the HMM tracker
-      (G) gives $+0.24\pm0.14$, so tracking matters when it is robust to single misleading frames.
-\item \textbf{Combining the two helpful components.} GF (HMM tracker + commitment, no R) reaches 2.10 boxes over
-      three seeds, $+0.70\pm0.15$ over the baseline, more than twice F's gain and better than F on every seed.
-      \todo{fresh scenes.}
+\item \textbf{GF is the best planner.} It reaches 2.10 boxes over three seeds, $+0.70\pm0.15$ over the baseline
+      (4.7 standard errors), the best result on every seed, at the baseline's compute. \todo{fresh scenes.}
+\item \textbf{Tracking and commitment are complementary.} Read along the development order: D with the heuristic
+      tracker (DR) is level with the baseline ($+0.01\pm0.13$); adding commitment (F) gives $+0.33\pm0.12$;
+      replacing R by the HMM tracker without commitment (G) gives $+0.24\pm0.14$; both together (GF) give
+      $+0.70\pm0.15$, about the sum of the two parts (0.57) or more. The analysis (\S\ref{sec:analysis}) shows why: the HMM
+      tracker keeps the active subgoal stable, commitment keeps the arm on one motion, and each fixes what the other
+      leaves open.
+\item \textbf{The gain from commitment holds on new scenes.} On the 24 fresh scenes, F (commitment on top of DR,
+      which alone does not help) gains $+0.47\pm0.12$ over the baseline (1.24 $\to$ 1.71), more than on the
+      development scenes. \todo{K (commitment alone, without D and the
+      new tracker).}
+\item \textbf{Heuristic re-localization does not help on its own.} DR's large lead on seed 0 during screening (1.62
+      vs.\ 1.17) was within the run-to-run noise; over three seeds R gets the tracker unstuck but loses the gain by
+      flickering between subgoals (\S\ref{sec:analysis}).
 \end{itemize}
 
 \paragraph{Screening.} Table~\ref{tab:ablation} lists every variant from the screening stage. Its $\Delta$ is paired
@@ -382,7 +399,8 @@ against the first baseline run, against which the variants were developed; given
 candidates. The clearest example is DR, the displacement score with heuristic re-localization: it led the screening
 (1.62 vs.\ 1.17, $+0.46\pm0.22$) and looked like a solid improvement, but over three seeds it is level with the
 baseline ($+0.01\pm0.13$, Table~\ref{tab:confirm}), because its seed-0 run happened to be good and the baseline's
-first run happened to be poor. Variants that did not reach the confirmation stage: the alternative scores A, B, C, E (B, the
+first run happened to be poor. GF's screening result is inflated the same way (2.46 on seed 0 vs.\ 2.10 over three
+seeds), but its lead survives the confirmation. Variants that did not reach the confirmation stage: the alternative scores A, B, C, E (B, the
 pass-through lookahead, came closest at 1.42), the combinations CR, DCR, ER, a tighter $\tau$ (D15, DR15), a
 narrower R window (DR11), the L1 metric (H, HE), and more candidates (I, DR32, DR48;
 \S\ref{sec:compute}).
@@ -435,9 +453,10 @@ comparable.}
 \section{Experiment B: score vs.\ compute}\label{sec:compute}
 
 The only compute knob of the planner is the number of sampled candidates per decision. We run the baseline, DR and
-F with $N \in \{16, 32, 48\}$ (everything else fixed) on the development subset, add the adaptive schedule I, and
-plot mean boxes against mean \texttt{agent\_s} per episode (Table~\ref{tab:compute}, Fig.~\ref{fig:compute}).
-The 3$\times$ compute cap is marked.
+the final planner GF with $N \in \{16, 32, 48\}$ (everything else fixed) on the development subset (seed 0), add
+F at $N=16$ and the adaptive schedule I, and plot mean boxes against mean \texttt{agent\_s} per episode
+(Table~\ref{tab:compute}, Fig.~\ref{fig:compute}). The 3$\times$ compute cap is marked. These are single seed-0
+runs, so each point carries the run-to-run noise of \S\ref{sec:ablation}.
 
 \begin{table}[h]
 \centering\small
@@ -449,8 +468,8 @@ Planner & boxes & agent\_s & boxes & agent\_s & boxes & agent\_s \\
 \midrule
 baseline & 1.17 / 1.54 & 240 & \todo{} & & \todo{} & \\
 DR       & 1.62 & 238 & 1.12 & 383 & 1.08 & 539 \\
-F        & 1.88 & 241 & \todo{} & & \todo{} & \\
-GF       & 2.46 & 231 & \todo{} & & \todo{} & \\
+F        & 1.88 & 241 & -- & & -- & \\
+\textbf{GF} & 2.46 & 231 & \todo{} & & \todo{} & \\
 \bottomrule
 \end{tabular}
 \caption{Score vs.\ compute on the development subset (24 scenes, seed 0). agent\_s is the mean planning time per
@@ -474,11 +493,11 @@ at $N=16$ to 1.12 and 1.08 at $N=32$ and 48. Given the run-to-run noise this is 
 probably a real loss. A likely reason is the optimizer's curse of sample-then-verify: with more samples, the
 top-scoring candidate is increasingly one whose \emph{predicted} outcome is good because of a world-model error
 rather than a good action. The adaptive schedule I (more samples only where the next box is chosen) points the same
-way. Our gains therefore come from better scoring, tracking and commitment, not from more compute.
-\todo{confirm with F32/F48 and the baseline at $N=32/48$.}
+way. Our gains therefore come from better tracking and commitment, not from more compute, and GF stays at the
+baseline's cost (231\,s vs.\ 240\,s). \todo{confirm with GF and the baseline at $N=32/48$.}
 
 % ---------------------------------------------------------------------------------------------------------------
-\section{Analysis: failure cases and what did not work}\label{sec:analysis}
+\section{Analysis: why GF works, failure cases and what did not work}\label{sec:analysis}
 
 \paragraph{Tools.} \texttt{tools/render.py} replays an episode with a video and a per-decision trace (active
 subgoal, distances to all subgoals, every candidate's imagined latents, actions and scores) and, separately, the
@@ -514,8 +533,19 @@ minute, so the coherence term is skipped on only about 6\% of decisions) and has
 planners (0.27). In the simulator truth of its four traced episodes the hand is empty 57\% of the time, the lowest
 of all planners (64--82\% for the others), and it lifts boxes more often (14 lifts vs.\ 7--11). Its remaining
 weakness is placement: 6 of those 14 lifts end without a box on the stack. On these four episodes GF reaches the
-highest mean peak (2.25 boxes), including the only full stack of four. These are four episodes only; whether the
-advantage over F holds is decided by the three-seed and fresh-scene results (Table~\ref{tab:confirm}).
+highest mean peak (2.25 boxes), including the only full stack of four (Fig.~\ref{fig:trace}). These are four
+episodes only, but they match the three-seed result, where GF beats F on every seed (Table~\ref{tab:confirm}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/trace_100035_GF.pdf}
+\caption{One development episode (scene 100035, sample seed 0), baseline vs.\ GF. Blue: the demonstration subgoal
+the planner is steering towards at each decision; red: boxes actually stacked according to the simulator (analysis
+only, never seen by the planner). Both trackers advance steadily on this scene, but the baseline stacks two boxes
+and then makes no further progress, while GF places a box every 35--50\,s and completes the stack of four after
+about 145\,s, which ends the episode. Made with \texttt{tools/plot\_trace.py}.}
+\label{fig:trace}
+\end{figure}
 
 \begin{table}[h]
 \centering\small
@@ -541,34 +571,47 @@ actions). Computed with \texttt{tools/trace\_stats.py}.}
 demonstration, but neither D (screening) nor DR (confirmation) beats the baseline reliably, and the geometrically
 cleaner offset-corrected target E is no better (1.33 like D; 1.04 with R). Our reading is that the offsets are not
 the binding problem: as long as the planner keeps switching between modes, a better target for each single
-decision does not translate into progress, which is what the commitment term addresses.
+decision does not translate into progress, which is what the commitment term addresses. D stays part of GF because
+all our trackers and the commitment term were developed on top of it; we did not run GF with the baseline's
+endpoint score, so its contribution inside GF is not isolated (K measures commitment without D and without the new
+tracker).
 
 \paragraph{Remaining failure modes.} The simulator's box state, recorded for analysis only, shows where episodes
-are lost physically (\texttt{tools/failure\_stats.py}, same 16 traced episodes of baseline, DR, G and F):
+are still lost physically (\texttt{tools/failure\_stats.py}; 20 traced episodes, 4 per planner):
 \begin{itemize}[nosep]
-\item \textbf{Idle hand.} The hand holds no box during 64--82\% of an episode (F lowest, DR highest). Most time is
+\item \textbf{Idle hand.} The hand holds no box during 57--82\% of an episode (GF lowest, DR highest). Most time is
       spent approaching, re-approaching after a switch of mode, or hovering, not carrying boxes.
-\item \textbf{Lifts that are not placed.} 12 of 39 lifts end without a placement (the box is dropped or set down
-      outside the stack). The planner has no explicit signal for this; it only sees latent distances to subgoals.
-\item \textbf{Knocked stacks.} 11 times a stacked box is lost again (the count goes down for more than 1\,s).
-\item \textbf{Stalls.} In 12 of 16 episodes nothing is placed during the last minute or more, although the
-      planner is still running. Scene 100183 is the extreme case: baseline, DR and G never place a box, F places
-      two (Fig.~\ref{fig:trace}).
+\item \textbf{Lifts that are not placed.} 18 of 53 lifts end without a placement (the box is dropped or set down
+      outside the stack). This is GF's main weakness: 6 of its 14 lifts. The planner has no explicit signal for it;
+      it only sees latent distances to subgoals.
+\item \textbf{Knocked stacks.} 13 times a stacked box is lost again (the count goes down for more than 1\,s), twice
+      for GF.
+\item \textbf{Stalls.} In 14 of 20 episodes nothing is placed during the last minute or more, although the planner
+      is still running (2 of 4 for GF).
 \end{itemize}
-These are limits of the frozen policy and world model rather than of the subgoal choice, and they bound what
-test-time planning alone can achieve. \todo{add GF traces; add a short look at 2--3 videos.}
+Fig.~\ref{fig:fail} shows a GF failure on scene 100183, the hardest of the four traced scenes (baseline, DR and G
+never place a box there). GF places one box early, then stalls for almost two minutes; near the end its tracker
+runs ahead to subgoal 13 and falls back, and a second box touches the stack only for a moment, which still counts
+as a peak of two. These failures lie in grasping and placing, i.e.\ in the frozen policy and world model rather than
+in the subgoal choice, and they bound what test-time planning alone can achieve. \todo{a short look at 2--3 videos.}
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.85\linewidth]{figures/trace_100183.pdf}
-\caption{One development episode (scene 100183, sample seed 0), baseline vs.\ F. Blue: the demonstration subgoal
-the planner is steering towards at each decision; red: boxes actually stacked according to the simulator (analysis
-only, never seen by the planner). The baseline's forward-only tracker stalls on subgoal 1 and stacks nothing. F
-progresses through the subgoals despite small flickers of its tracker R and stacks two boxes, which are knocked off
-again after about 105\,s and 120\,s, a remaining failure mode; the score counts the peak (2). Made with
-\texttt{tools/plot\_trace.py}.}
-\label{fig:trace}
+\includegraphics[width=0.85\linewidth]{figures/trace_100183_GF.pdf}
+\caption{A failure case (scene 100183, sample seed 0), baseline vs.\ GF, same axes as Fig.~\ref{fig:trace}. The
+baseline's forward-only tracker stalls on subgoal 1 and stacks nothing. GF stacks one box after about 35\,s and then
+stalls; the brief second box near 145\,s falls off again immediately.}
+\label{fig:fail}
 \end{figure}
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{Conclusion}
+With a frozen, goal-free policy and world model, the planner's only lever is which sample it executes. More samples
+do not help; choosing them consistently does. GF keeps the active subgoal stable with a hidden-Markov-model tracker
+that follows the demonstration's pace, and keeps the arm on one motion with a backward-coherence term. Each part
+alone gives about a third of the gain, together they raise mean stacked boxes from 1.40 to 2.10 on our
+development scenes at the baseline's compute. What remains is mostly physical: lifts that end off the stack and long
+stalls, which a test-time planner can only influence indirectly. \todo{fresh-scene and official numbers.}
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Related work}
