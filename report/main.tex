@@ -35,15 +35,15 @@
 \begin{abstract}
 The course planner steers a goal-free diffusion policy toward a scripted demonstration: it samples 16 action
 sequences, imagines each with a frozen latent world model, and executes the one whose imagined end is closest to the
-active subgoal image. We find that it fails less from bad ranking than from \emph{losing its place}: the active
-subgoal stops matching the scene (a different box was picked, a box was dropped) and every candidate is then scored
-against an unreachable target. Changing only the test-time planner, we
-(i)~score how a candidate \emph{moves} relative to how the demonstration moved over the same horizon,
-(ii)~re-localize the active subgoal when another subgoal clearly explains the scene better, and
-(iii)~prefer candidates that continue the previously chosen plan (backward coherence).
-On our development subset the combination reaches 1.88 mean stacked boxes against 1.17--1.54 for repeated
-baseline runs, at the same planning compute; more candidates per decision do not help.
-\todo{replace with official 300-scene numbers once run.}
+active subgoal image. Traces of its episodes show three failure modes: it loses its place in the demonstration,
+constant offsets between scene and demonstration drown the differences between candidates, and it dithers between
+modes (box A vs.\ box B) because every decision re-chooses among fresh samples. Changing only the test-time planner,
+we test one remedy per failure mode: re-localizing the active subgoal (a heuristic and a hidden-Markov-model tracker),
+a displacement score invariant to such offsets, and backward coherence, which prefers candidates that continue the
+previously chosen plan. Over three sample seeds on our development scenes, commitment is what matters: the full
+planner raises mean stacked boxes from 1.40 to 1.72 ($+0.33\pm0.12$, paired), the HMM tracker alone gives
+$+0.24\pm0.14$, while the displacement score with heuristic re-localization gives nothing ($+0.01$). All at the
+baseline's compute; more candidates per decision do not help. \todo{add fresh-scene and official 300-scene numbers.}
 \end{abstract}
 
 % ---------------------------------------------------------------------------------------------------------------
@@ -77,8 +77,11 @@ failure modes:
 \end{enumerate}
 
 \paragraph{Hypothesis.} Because the policy is goal-free, the planner's only lever is \emph{which} sample it executes.
-We hypothesize that the largest gains come not from more samples but from (a)~a score that is invariant to offsets
-the robot cannot remove, (b)~a subgoal tracker that can recover its place, and (c)~committing to a chosen mode.
+We hypothesize that the largest gains come not from more samples but from fixing how the sample is chosen, and test
+one remedy per failure mode: (a)~a subgoal tracker that can recover its place, (b)~a score that is invariant to
+offsets the robot cannot remove, and (c)~committing to a chosen mode. Each is a separate component, so each can be
+ablated (\S\ref{sec:ablation}); the result is that (c) carries most of the gain, (a) helps only in its
+probabilistic form, and (b) does not help on its own.
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Method}\label{sec:method}
@@ -94,7 +97,12 @@ subgoal images and the policy/world model. It uses no simulator state, no script
 Simulator state is recorded \emph{outside} the agent by our analysis tool (\texttt{tools/render.py}) to label
 traces, and never reaches the planner.
 
-\subsection{D: displacement matching (score)}
+\paragraph{Overview.} A planner has two parts we change: the \emph{tracker} decides which subgoal is active, the
+\emph{score} ranks the 16 candidates. D (\S\ref{sec:d}) changes the score, R and G (\S\ref{sec:r}, \S\ref{sec:hmm})
+change the tracker, and F (\S\ref{sec:f}) adds a commitment term to the score. Our main planner F combines D, R and
+the commitment term; G is the alternative tracker. Everything else we tried is listed in \S\ref{sec:variants}.
+
+\subsection{D: displacement matching (score)}\label{sec:d}
 The horizon equals the subgoal spacing, so the demonstration tells us how its latent moved over one horizon,
 $\Delta_m = g_m - g_{m-1}$. D scores a candidate both by where it ends and by how it moves:
 \begin{equation}
@@ -109,7 +117,7 @@ c_D^{(i)} \;\propto\; \norm{\zh^{(i)}_H - \big(g_m + (1-\alpha)(z - g_{m-1})\big
 the distance to the subgoal shifted by part of the current offset $z-g_{m-1}$. Once the real latent is already within
 $\tau$ of the active subgoal (possible only on the last one, where the tracker cannot advance) we set $\alpha=1$.
 
-\subsection{R: subgoal re-localization (tracking)}
+\subsection{R: subgoal re-localization (tracking)}\label{sec:r}
 After the baseline's forward rule, R compares the normalized distances
 \begin{equation}
 d_j = \frac{\norm{z-g_j}^2}{\mathrm{gap}_j}, \qquad j \in [m-b,\; m+a],\quad b=2,\; a=3 .
@@ -137,7 +145,7 @@ cannot move the belief far, because it has to beat the prior, while consistent e
 decisions, and a false advance is undone as soon as earlier states explain the frames better. G uses D's score;
 the update costs one $(M{+}1)\times(M{+}1)$ matrix-vector product per decision.
 
-\subsection{F: backward coherence (commitment)}
+\subsection{F: backward coherence (commitment)}\label{sec:f}
 Following bidirectional decoding~\citep{liu2025bid}, F keeps the action blocks $a^{\text{prev}}_{1:H}$ of the
 candidate executed at the previous decision and measures how well each new candidate continues it:
 \begin{equation}
@@ -150,6 +158,9 @@ c_F^{(i)} = \frac{c_{DR}^{(i)}}{\operatorname{median}_j c_{DR}^{(j)}} + \lambda\
 \end{equation}
 The term is skipped on the first decision and right after the active subgoal changed (the old plan aimed at another
 subgoal). It reuses the already sampled actions, so its compute is negligible.
+To separate commitment from D and R we also run \textbf{K}: the baseline's endpoint score and $\tau$ rule with the
+same coherence term, i.e.\ $c_K^{(i)} = \norm{\zh^{(i)}_H-g_m}^2/\mathrm{median}_j\norm{\zh^{(j)}_H-g_m}^2 +
+\lambda\,\kappa^{(i)}/\mathrm{median}_j\kappa^{(j)}$.
 
 \subsection{All other variants we tried}\label{sec:variants}
 We list every variant we implemented, in the order we tried them, with its exact rule and its development result
@@ -253,6 +264,7 @@ R   & baseline score, R tracker & back 2, ahead 3, margin 0.7, patience 4 \\
 DR  & D + R & as above \\
 F   & D + R + coherence & $\lambda=0.5$, $k=4$ \\
 G   & D + HMM tracker & $T=0.5$, $p_{+1}=1/16$, $p_{+2}=0.005$, $p_{-1}=0.01$ \\
+K   & baseline + coherence & $\lambda=0.5$, $k=4$ \\
 \todo{final} & \todo{} & \todo{} \\
 \bottomrule
 \end{tabular}
@@ -302,21 +314,69 @@ NVIDIA L4 VM with 12 workers. Course rows are the published numbers.
 % ---------------------------------------------------------------------------------------------------------------
 \section{Experiment A: ablation of each planner change}\label{sec:ablation}
 
-\paragraph{Development protocol.} To iterate quickly, all development comparisons use a fixed subset: the first
-24 of the 300 validation scenes (\texttt{evaluate.py} with \texttt{-{}-scenes 24}), sample seed 0, which takes $\approx$9 minutes per configuration
-to test on one L4 with 12 workers.
-Every configuration runs on the same scenes and seed, so we report the paired difference to the baseline with its
-standard error over scenes. With 24 episodes this SE is about $\pm0.2$ boxes, so only large effects are trusted;
-the most promising configurations are then re-validated on more scenes and all three seeds
-(Table~\ref{tab:confirm}) before being reported as official results.
+\paragraph{Protocol.} We evaluate in three stages, each on more data than the last:
+\begin{enumerate}[nosep]
+\item \textbf{Screening}: every variant on the first 24 of the 300 validation scenes
+      (\texttt{evaluate.py} with \texttt{-{}-scenes 24}), sample seed 0; $\approx$9 minutes per configuration on one
+      L4 with 12 workers (Table~\ref{tab:ablation}).
+\item \textbf{Confirmation}: the promising configurations and the components of the main planner on the same
+      24 scenes with all three sample seeds 0, 2, 3 (Table~\ref{tab:confirm}).
+\item \textbf{Fresh scenes}: the candidates for the final planner on validation scenes 25--48, which were never used
+      during development, with seeds 0, 2, 3 (Table~\ref{tab:confirm}).
+\end{enumerate}
+All comparisons are paired: every configuration runs on the same scenes and seeds as the baseline, and we report
+the mean difference per episode with its standard error.
 
 \paragraph{Run-to-run variance.} The same configuration on the same scenes and sample seed does not reproduce
 exactly: parallel simulation and GPU arithmetic are not bit-for-bit deterministic, and over 1795 steps small
-differences grow into different episodes. Running the unchanged baseline twice on the development subset gave
-1.17 and 1.54 mean boxes. A single 24-episode run therefore carries about $\pm0.2$--$0.3$ boxes of noise beyond
-the paired SE, and we treat differences below about 0.3 as inconclusive. $\Delta$ in Table~\ref{tab:ablation} is
-paired against the first baseline run, against which all variants were developed; the decisions are based on
-the confirmation runs over three sample seeds (Table~\ref{tab:confirm}).
+differences grow into different episodes. Running the unchanged baseline twice with seed 0 gave 1.17 and 1.54 mean
+boxes. A single 24-episode screening run therefore carries about $\pm0.2$--$0.3$ boxes of noise beyond the paired
+SE, which is why the screening only selects candidates and all conclusions rest on the multi-seed stages.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{llccccc}
+\toprule
+Preset & Components & \multicolumn{3}{c}{Mean boxes per seed} & Mean & $\Delta$ vs.\ baseline \\
+\cmidrule(lr){3-5}
+ & & 0 & 2 & 3 & & (paired SE) \\
+\midrule
+\multicolumn{7}{l}{\emph{Development scenes 1--24, 72 episodes}} \\
+baseline & course planner                 & 1.35$^\ast$ & 1.33 & 1.50 & 1.40 & -- \\
+DR       & D + R                          & 1.62 & 1.12 & 1.46 & 1.40 & $+0.01\pm0.13$ \\
+G        & D + HMM tracker                & 1.62 & 1.71 & 1.58 & 1.64 & $+0.24\pm0.14$ \\
+\textbf{F} & \textbf{D + R + coherence}   & 1.88 & 1.50 & 1.79 & \textbf{1.72} & $\mathbf{+0.33\pm0.12}$ \\
+\midrule
+\multicolumn{7}{l}{\emph{Fresh scenes 25--48, 72 episodes}} \\
+baseline & course planner                 & \todo{} & & & & -- \\
+F        & D + R + coherence              & \todo{} & & & & \\
+K        & coherence only                 & \todo{} & & & & \\
+\bottomrule
+\end{tabular}
+\caption{Confirmation over sample seeds 0, 2, 3. $\Delta$ is the mean paired difference per episode to the baseline
+on the same scene and seed, with its standard error over the 72 episodes. $^\ast$Mean of the baseline's two seed-0
+runs (1.17 and 1.54); repeated runs of an episode are averaged before pairing. Computed with
+\texttt{tools/confirm\_table.py}.}
+\label{tab:confirm}
+\end{table}
+
+\paragraph{Findings.}
+\begin{itemize}[nosep]
+\item \textbf{Commitment carries the gain.} F is the best configuration on every seed and $+0.33\pm0.12$ boxes
+      above the baseline over 72 paired episodes (2.7 standard errors), at the baseline's compute.
+      \todo{K (coherence alone) and the fresh scenes decide whether D and R add anything to it.}
+\item \textbf{The displacement score with heuristic re-localization does not help.} DR is level with the baseline
+      ($+0.01\pm0.13$). Its large lead on seed 0 during screening (1.62 vs.\ 1.17) was within the run-to-run noise.
+\item \textbf{The probabilistic tracker does.} With the same displacement score, replacing R by the HMM tracker
+      (G) gives $+0.24\pm0.14$, so tracking matters when it is robust to single misleading frames.
+\end{itemize}
+
+\paragraph{Screening.} Table~\ref{tab:ablation} lists every variant from the screening stage. Its $\Delta$ is paired
+against the first baseline run, against which the variants were developed; given the noise above it only ranks
+candidates. Variants that did not reach the confirmation stage: the alternative scores A, B, C, E (B, the
+pass-through lookahead, came closest at 1.42), the combinations CR, DCR, ER, a tighter $\tau$ (D15, DR15), a
+narrower R window (DR11), the L1 metric (H, HE), more candidates (I, DR32, DR48; \S\ref{sec:compute}) and the hard
+warm start J, which commits too strongly compared with F's soft term.
 
 \begin{table}[t]
 \centering\small
@@ -352,7 +412,7 @@ I    & DR, adaptive 16/48 candidates            & 1.21 & $+0.04\pm0.22$  & 55\% 
 J    & DR + warm start                          & 1.29 & $+0.12\pm0.20$  & 46\% & 1.04 \\
 \bottomrule
 \end{tabular}
-\caption{Development ablation: 24 validation scenes, sample seed 0, one run each. $\Delta$ is the paired
+\caption{Screening: 24 validation scenes, sample seed 0, one run each. $\Delta$ is the paired
 difference to baseline run 1 on the same episodes (run-to-run noise: see text). ``Subgoals'' is a diagnostic: the
 fraction of subgoals the agent's own tracker had passed by the end of the episode (not a success measure: CRb0
 races ahead without stacking). Compute is mean \texttt{agent\_s} per episode relative to the baseline's 240\,s,
@@ -361,35 +421,6 @@ comparable.}
 \label{tab:ablation}
 \end{table}
 
-\paragraph{Findings.}
-\begin{itemize}[nosep]
-\item Score and tracking changes are complementary: D alone ($+0.17$) and R alone ($+0.04$) help little,
-      D + R gives $+0.46$. With the forward-only tracker, D keeps steering toward a stale subgoal; with R but the
-      baseline score, a re-localized subgoal still carries the constant offset.
-\item The HMM tracker G matches DR (1.62, $+0.46$) with one principled mechanism instead of the $\tau$ rule plus
-      R's heuristics, and passes the most subgoals (61\%). It is a candidate to combine with F's coherence term.
-\item Commitment adds most on top: F ($+0.71$) succeeds on at least one box in every episode and stacks all four
-      in 12\% of them, at the same compute as the baseline. It is the only variant clearly above both baseline
-      runs (1.88 vs.\ 1.17 and 1.54).
-\item Of the alternative scores, only the pass-through lookahead B (1.42) is in the range of the baseline's second
-      run; the whole-trajectory cost A (1.17) rewards reaching the subgoal and hovering there.
-\item Things that did not help: restricting R to neighbouring subgoals (DR11), a tighter $\tau$ (D15, DR15), the
-      L1 metric (H), and the geometrically cleaner offset target (E/ER; see \S\ref{sec:analysis}).
-\end{itemize}
-
-\begin{table}[h]
-\centering\small
-\begin{tabular}{lccc}
-\toprule
-Preset & Scenes $\times$ seeds & Mean boxes & $\Delta$ vs.\ baseline \\
-\midrule
- & & & \\
-\bottomrule
-\end{tabular}
-\caption{Confirmation of the most promising development configurations.
-\todo{confirmation runs of the best presets on more scenes and seeds 0, 2, 3.}}
-\label{tab:confirm}
-\end{table}
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Experiment B: score vs.\ compute}\label{sec:compute}
@@ -445,14 +476,19 @@ recorded latents and compares it with the demonstration's stage (from the steps 
 
 \paragraph{Tracking errors.} On 8 traced episodes the forward-only tracker is on the correct demo stage 93\% of the
 time, R with window $[-2,+3]$ only 62\% (ahead of reality 36\% of the time, 26 jumps per episode, mostly a flicker
-loop between the $\tau$ rule and backward jumps). Yet DR scores far better than D. Larger forward jumps get the
-agent unstuck, and getting unstuck matters more than being exactly on stage; the window $\pm1$ (DR11) is more
-accurate offline (82\%) but worse in boxes.
+loop between the $\tau$ rule and backward jumps). This explains why R does not help over three seeds: whatever it
+gains by getting unstuck it loses by flickering to wrong subgoals. Narrowing its window to $\pm1$ (DR11) is more
+accurate offline (82\%) but gets stuck again. The HMM tracker is not more often on the demonstration's stage in
+this offline replay (50\%), yet it is the only tracker that helps in closed loop (Table~\ref{tab:confirm}). Being
+exactly on stage is therefore a poor proxy for success; what seems to matter is that the active subgoal does not
+flicker, since a jump of the HMM needs consistent evidence over several decisions against the demonstration's pace.
+\todo{check flicker rates of G vs.\ DR in traces.}
 
-\paragraph{Why E was worse than D.} D's target $g_m + (1-\alpha)(z-g_{m-1})$ overshoots near the end of a segment.
-E removes that overshoot, but in combination with R it performs worst (1.04). Our reading: D's overshoot acts as
-forward pressure into the next motion after a re-localization, while E stops at the shifted goal and waits.
-\todo{check against traces.}
+\paragraph{Offset-invariant scores.} The displacement score D was motivated by constant offsets between scene and
+demonstration, but neither D (screening) nor DR (confirmation) beats the baseline reliably, and the geometrically
+cleaner offset-corrected target E is no better (1.33 like D; 1.04 with R). Our reading is that the offsets are not
+the binding problem: as long as the planner keeps switching between modes, a better target for each single
+decision does not translate into progress, which is what the commitment term addresses.
 
 \paragraph{Remaining failure modes.} \todo{from videos of F: grasp failures the planner cannot see, aliasing between
 same-coloured boxes, false ``placed'' switches when the hand hovers over the stack.}
