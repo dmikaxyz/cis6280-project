@@ -1,4 +1,4 @@
-"""Per-episode tracking and commitment statistics from render.py traces, grouped by planner.
+﻿"""Per-episode tracking and commitment statistics from render.py traces, grouped by planner.
 
     python tools/trace_stats.py results/videos/*.trace.json
 
@@ -6,8 +6,8 @@ Per episode (one decision = 5 env steps = 0.5 s):
   switches/min   changes of the active subgoal per minute
   back/min       of those, changes to an earlier subgoal
   flicker/min    returns to a subgoal that was active within the last 10 decisions (A -> B -> A)
-  plan change    mean squared difference between the first 4 blocks of the executed plan and the continuation of the
-                 previous decision's executed plan (what F's coherence term penalizes; normalized actions)
+  block change   mean squared difference between consecutive executed action blocks (normalized actions; the traces
+                 store only each candidate's first block, so the full plan continuation is not available)
   placed         peak boxes stacked (simulator truth, analysis only)
 """
 import json
@@ -32,12 +32,10 @@ def stats(trace_path):
     if npz.exists():
         a = np.load(npz)
         if "cand_act" in a.files:
-            acts = a["cand_act"].astype(np.float32)  # (T, N, H, A), NaN-padded when N varies
+            acts = a["cand_act"].astype(np.float32)  # (T, N, block) first action block per candidate, NaN-padded
             best = [x.get("best", 0) for x in d][: len(acts)]
-            chosen = np.stack([acts[i, b] for i, b in enumerate(best)])  # (T, H, A)
-            k = 4
-            diffs = [np.nanmean((chosen[i, :k] - chosen[i - 1, 1:k + 1]) ** 2) for i in range(1, len(chosen))]
-            plan = float(np.nanmean(diffs))
+            chosen = np.stack([acts[i, b] for i, b in enumerate(best)])  # executed block per decision
+            plan = float(np.nanmean((chosen[1:] - chosen[:-1]) ** 2))  # change between consecutive executed blocks
     return dict(switches=len(sw) / minutes, back=len(back) / minutes, flicker=len(flick) / minutes, plan=plan,
                 placed=t["result"]["max_placed"])
 
@@ -49,8 +47,9 @@ def planner_of(path):
 by = defaultdict(list)
 for p in sys.argv[1:]:
     by[planner_of(p)].append(stats(p))
-print(f"{'planner':9} {'eps':>3} {'switches/min':>13} {'back/min':>9} {'flicker/min':>12} {'plan change':>12} {'placed':>7}")
+print(f"{'planner':9} {'eps':>3} {'switches/min':>13} {'back/min':>9} {'flicker/min':>12} {'block change':>12} {'placed':>7}")
 for name, rows in sorted(by.items()):
     m = {k: np.nanmean([r[k] for r in rows]) for k in rows[0]}
     print(f"{name:9} {len(rows):3d} {m['switches']:13.2f} {m['back']:9.2f} {m['flicker']:12.2f} "
           f"{m['plan']:12.4f} {m['placed']:7.2f}")
+
