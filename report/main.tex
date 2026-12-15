@@ -41,9 +41,8 @@ modes (box A vs.\ box B) because every decision re-chooses among fresh samples. 
 we test one remedy per failure mode: re-localizing the active subgoal (a heuristic and a hidden-Markov-model tracker),
 a displacement score invariant to such offsets, and backward coherence, which prefers candidates that continue the
 previously chosen plan. Over three sample seeds on our development scenes, commitment is what matters: the full
-planner raises mean stacked boxes from 1.40 to 1.72 ($+0.33\pm0.12$, paired), the HMM tracker alone gives
-$+0.24\pm0.14$, while the displacement score with heuristic re-localization gives nothing ($+0.01$). All at the
-baseline's compute; more candidates per decision do not help. \todo{add fresh-scene and official 300-scene numbers.}
+planner raises mean stacked boxes from 1.40 to 1.72 ($+0.33\pm0.12$, paired) and the HMM tracker alone gives
+$+0.24\pm0.14$, both at the baseline's compute; more candidates per decision do not help. \todo{add fresh-scene and official 300-scene numbers.}
 \end{abstract}
 
 % ---------------------------------------------------------------------------------------------------------------
@@ -373,7 +372,10 @@ runs (1.17 and 1.54); repeated runs of an episode are averaged before pairing. C
 
 \paragraph{Screening.} Table~\ref{tab:ablation} lists every variant from the screening stage. Its $\Delta$ is paired
 against the first baseline run, against which the variants were developed; given the noise above it only ranks
-candidates. Variants that did not reach the confirmation stage: the alternative scores A, B, C, E (B, the
+candidates. The clearest example is DR, the displacement score with heuristic re-localization: it led the screening
+(1.62 vs.\ 1.17, $+0.46\pm0.22$) and looked like a solid improvement, but over three seeds it is level with the
+baseline ($+0.01\pm0.13$, Table~\ref{tab:confirm}), because its seed-0 run happened to be good and the baseline's
+first run happened to be poor. Variants that did not reach the confirmation stage: the alternative scores A, B, C, E (B, the
 pass-through lookahead, came closest at 1.42), the combinations CR, DCR, ER, a tighter $\tau$ (D15, DR15), a
 narrower R window (DR11), the L1 metric (H, HE), more candidates (I, DR32, DR48; \S\ref{sec:compute}) and the hard
 warm start J, which commits too strongly compared with F's soft term.
