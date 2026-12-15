@@ -38,12 +38,12 @@ sequences, imagines each with a frozen latent world model, and executes the one 
 active subgoal image. Traces of its episodes show three failure modes: it loses its place in the demonstration,
 constant offsets between scene and demonstration drown the differences between candidates, and it dithers between
 modes (box A vs.\ box B) because every decision re-chooses among fresh samples. Changing only the test-time planner,
-we test one remedy per failure mode and arrive at \textbf{GF}: a hidden-Markov-model tracker that follows the
+we test one remedy per failure mode and arrive at planner \textbf{GF}: a hidden-Markov-model tracker that follows the
 demonstration's pace, a displacement score invariant to such offsets, and backward coherence, which prefers
 candidates that continue the previously executed plan. Over three sample seeds on our development scenes GF raises
 mean stacked boxes from 1.40 to 2.10 ($+0.70\pm0.15$, paired) at the baseline's compute. The ablation shows that its
 two main parts are complementary: the HMM tracker alone gives $+0.24\pm0.14$, commitment with a heuristic tracker
-$+0.33\pm0.12$ (confirmed on fresh scenes, $+0.47\pm0.12$), and the heuristic re-localization alone nothing
+$+0.33\pm0.12$ (confirmed on fresh scenes, $+0.47\pm0.12$), and the heuristic re-localization does not help
 ($+0.01\pm0.13$), because it makes the active subgoal flicker. More candidates per decision do not help.
 \todo{add GF fresh-scene and official 300-scene numbers.}
 \end{abstract}
