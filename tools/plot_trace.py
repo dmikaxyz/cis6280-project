@@ -28,6 +28,8 @@ for ax, path in zip(axes[:, 0], a.traces):
     sec = np.array([x["t"] for x in d]) * 0.5
     ax.step(sec, [x["index"] for x in d], where="post", color="#3b6ea8", lw=1.2, label="active subgoal")
     ax.set_ylabel("subgoal", color="#3b6ea8")
+    if t["result"].get("goals"):
+        ax.set_ylim(-0.5, t["result"]["goals"] - 0.5)  # same scale in every panel: all subgoals of the scene
     npz = path.with_suffix(".npz")
     if npz.exists():
         arr = np.load(npz)

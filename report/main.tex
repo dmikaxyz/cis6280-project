@@ -509,6 +509,13 @@ almost never flickers, close to the baseline's monotone $\tau$ rule. The execute
 consecutive executed blocks differ about 1.7$\times$ as much as with the baseline or the HMM, i.e.\ the arm is
 repeatedly redirected.
 
+\paragraph{Commitment absorbs tracker noise.} F uses the same flickering tracker R (it flickers even more often, 18
+times per minute), yet its consecutive executed blocks differ 2.7$\times$ \emph{less} than the baseline's
+(Table~\ref{tab:flicker}). The coherence term decouples the arm from the tracker: a switch of the active subgoal
+changes the scores, but among candidates that reach the new subgoal similarly well the one continuing the current
+motion wins, so a flicker to a wrong subgoal and back costs little. This is why F gains despite R and why adding
+commitment to a stable tracker (GF) is the natural combination.
+
 \begin{table}[h]
 \centering\small
 \begin{tabular}{lccccc}
@@ -518,7 +525,7 @@ Planner & switches/min & backward/min & flickers/min & block change & peak boxes
 baseline & 2.5  & 0.0 & 0.0  & 1.00 & 1.75 \\
 DR       & 15.7 & 6.9 & 12.0 & 1.64 & 1.25 \\
 G        & 5.5  & 1.1 & 0.3  & 0.94 & 1.75 \\
-F        & \todo{} & & & & \\
+F        & 23.9 & 10.4 & 18.3 & 0.37 & 2.00 \\
 GF       & \todo{} & & & & \\
 \bottomrule
 \end{tabular}
@@ -536,23 +543,29 @@ the binding problem: as long as the planner keeps switching between modes, a bet
 decision does not translate into progress, which is what the commitment term addresses.
 
 \paragraph{Remaining failure modes.} The simulator's box state, recorded for analysis only, shows where episodes
-are lost physically (\texttt{tools/failure\_stats.py}, same 12 traced episodes of baseline, DR and G):
+are lost physically (\texttt{tools/failure\_stats.py}, same 16 traced episodes of baseline, DR, G and F):
 \begin{itemize}[nosep]
-\item \textbf{Idle hand.} The hand holds no box during 69--82\% of an episode. Most time is spent approaching,
-      re-approaching after a switch of mode, or hovering, not carrying boxes.
-\item \textbf{Lifts that are not placed.} 10 of 28 lifts end without a placement (the box is dropped or set down
+\item \textbf{Idle hand.} The hand holds no box during 64--82\% of an episode (F lowest, DR highest). Most time is
+      spent approaching, re-approaching after a switch of mode, or hovering, not carrying boxes.
+\item \textbf{Lifts that are not placed.} 12 of 39 lifts end without a placement (the box is dropped or set down
       outside the stack). The planner has no explicit signal for this; it only sees latent distances to subgoals.
-\item \textbf{Knocked stacks.} 7 times a stacked box is lost again (the count goes down for more than 1\,s).
-\item \textbf{Stalls.} In 9 of 12 episodes nothing is placed during the last minute or more, although the
-      planner is still running; on scene 100183 none of the three planners places a box.
+\item \textbf{Knocked stacks.} 11 times a stacked box is lost again (the count goes down for more than 1\,s).
+\item \textbf{Stalls.} In 12 of 16 episodes nothing is placed during the last minute or more, although the
+      planner is still running. Scene 100183 is the extreme case: baseline, DR and G never place a box, F places
+      two (Fig.~\ref{fig:trace}).
 \end{itemize}
 These are limits of the frozen policy and world model rather than of the subgoal choice, and they bound what
 test-time planning alone can achieve. \todo{redo with F and GF traces; add a short look at 2--3 videos.}
 
 \begin{figure}[h]
 \centering
-\figplaceholder{example trace: active subgoal vs.\ demo stage vs.\ simulator box count over one episode, baseline vs.\ F}
-\caption{\todo{failure-case figure.}}
+\includegraphics[width=0.85\linewidth]{figures/trace_100183.pdf}
+\caption{One development episode (scene 100183, sample seed 0) under three planners: the active subgoal per decision
+(blue) and the number of boxes stacked according to the simulator (red, analysis only). The baseline's forward-only
+tracker stalls on subgoal 1 and places nothing; DR stays near the start, flickering forward and back, until late;
+F, with the same tracker plus commitment, progresses through the subgoals despite its flicker and stacks two boxes,
+which are knocked off again after about 105\,s and 120\,s (a remaining failure mode). Made with
+\texttt{tools/plot\_trace.py}.}
 \label{fig:trace}
 \end{figure}
 
