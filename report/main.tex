@@ -590,10 +590,17 @@ are still lost physically (\texttt{tools/failure\_stats.py}; 20 traced episodes,
       is still running (2 of 4 for GF).
 \end{itemize}
 Fig.~\ref{fig:fail} shows a GF failure on scene 100183, the hardest of the four traced scenes (baseline, DR and G
-never place a box there). GF places one box early, then stalls for almost two minutes; near the end its tracker
-runs ahead to subgoal 13 and falls back, and a second box touches the stack only for a moment, which still counts
-as a peak of two. These failures lie in grasping and placing, i.e.\ in the frozen policy and world model rather than
-in the subgoal choice, and they bound what test-time planning alone can achieve. \todo{a short look at 2--3 videos.}
+never place a box there), and Fig.~\ref{fig:frames} frames from its video, real scene above and active subgoal
+image below. The video explains the stall that the trace only shows. The demonstration stacks the orange box first;
+GF stacks the blue one first (after 34\,s). From then on the subgoals show the hand fetching the blue box, which is
+already on the stack, so for about a minute the hand moves between the stack, the orange box and the air above the
+table before it grasps the orange box (about 95\,s). It sets the orange box on the stack at 144\,s, off-centre, and
+the box tips off two seconds later; the peak of two still counts. The baseline on the same scene never grasps a
+box: its hand hovers above the table for the whole episode while its tracker waits on subgoal~1. Two failure
+sources remain, then: placements that the frozen policy executes imprecisely, and episodes whose order of boxes
+departs from the demonstration, so that the subgoal images describe a scene that no longer exists. Our trackers
+follow the demonstration's order by design and cannot repair the second; D's displacement term tolerates moving a
+different box the way the demonstration moved its box, but not a subgoal that asks for a box already stacked.
 
 \begin{figure}[h]
 \centering
@@ -604,14 +611,27 @@ stalls; the brief second box near 145\,s falls off again immediately.}
 \label{fig:fail}
 \end{figure}
 
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/frames_100183_GF.png}
+\caption{Frames from GF's video on scene 100183 at 36, 70, 95 and 146\,s. Each frame: the real scene from two cameras
+(top) and the active subgoal image of the demonstration (bottom). GF has stacked the blue box, while the
+demonstration stacked the orange one and now fetches the blue one from the corner (36--95\,s); the hand wanders
+until it grasps the orange box. At 146\,s the orange box, placed off-centre, tips off the stack. Made with
+\texttt{tools/video\_frames.sh}.}
+\label{fig:frames}
+\end{figure}
+
 % ---------------------------------------------------------------------------------------------------------------
 \section{Conclusion}
 With a frozen, goal-free policy and world model, the planner's only lever is which sample it executes. More samples
 do not help; choosing them consistently does. GF keeps the active subgoal stable with a hidden-Markov-model tracker
 that follows the demonstration's pace, and keeps the arm on one motion with a backward-coherence term. Each part
 alone gives a third to a half of the gain; together they raise mean stacked boxes from 1.40 to 2.10 on our
-development scenes at the baseline's compute. What remains is mostly physical: lifts that end off the stack and long
-stalls, which a test-time planner can only influence indirectly. \todo{fresh-scene and official numbers.}
+development scenes at the baseline's compute. What remains are imprecise placements by the frozen policy and episodes
+whose box order departs from the demonstration, so that its subgoal images no longer describe the scene; the
+second is a natural target for future work, e.g.\ matching subgoals by which box they move rather than by their
+position in the script. \todo{fresh-scene and official numbers.}
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Related work}
