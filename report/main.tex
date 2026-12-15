@@ -497,10 +497,12 @@ demonstration's true stage than R; for closed-loop success, not flickering matte
 
 \paragraph{Commitment absorbs tracker noise.} F uses the same flickering tracker R (it flickers even more often, 18
 times per minute), yet its consecutive executed blocks differ 2.7$\times$ \emph{less} than the baseline's
-(Table~\ref{tab:flicker}). The coherence term decouples the arm from the tracker: a switch of the active subgoal
-changes the scores, but among candidates that reach the new subgoal similarly well the one continuing the current
-motion wins, so a flicker to a wrong subgoal and back costs little. This is why F gains despite R and why adding
-commitment to a stable tracker (GF) is the natural combination.
+(Table~\ref{tab:flicker}). The term is skipped on the decision right after a switch, so it does not smooth the
+switches themselves; but with about 24 switches per minute out of 120 decisions it is active on roughly 80\% of
+decisions, and there it keeps the arm on its current motion instead of re-choosing among fresh samples. Our
+interpretation is that this between-switch dithering, not the switches, is what costs the baseline and DR most,
+which would explain why F gains despite R's flicker; it also suggests combining commitment with a stable tracker
+(GF), where the term is skipped less often.
 
 \begin{table}[h]
 \centering\small
